@@ -7,10 +7,11 @@ const tube = (g, x, y, w, h, r, bx, by) => {
   const X = x + w, Y = y + h; g.moveTo(x + r, y); g.quadraticCurveTo(x + w / 2, y - by, X - r, y); g.quadraticCurveTo(X, y, X, y + r); g.quadraticCurveTo(X + bx, y + h / 2, X, Y - r);
   g.quadraticCurveTo(X, Y, X - r, Y); g.quadraticCurveTo(x + w / 2, Y + by, x + r, Y); g.quadraticCurveTo(x, Y, x, Y - r); g.quadraticCurveTo(x - bx, y + h / 2, x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
 };
-// A channel's outline, centred: almost straight edges that only bend shortly before the corners
+// A channel's outline, centred: points along one quarter, measured on the console's menu, the rounding slightly emphasised
+const QUARTER = [[83.3, 0], [83.3, 8], [83.2, 16], [82.7, 22], [82.1, 28], [81.3, 33], [80.2, 37], [78.2, 40.2], [75, 41.9], [70, 42.6], [62, 43.05], [50, 43.45], [34, 43.7], [16, 43.8], [0, 43.8]];
 const cell = (g, x, y) => {
-  const X = 82.4, Y = 43.3, r = 11.5, a = 1.1, b = .9, u = X - r, v = Y - r; g.moveTo(x - u, y - Y); g.bezierCurveTo(x - u / 2, y - Y - b, x + u / 2, y - Y - b, x + u, y - Y); g.quadraticCurveTo(x + X, y - Y, x + X, y - v); g.bezierCurveTo(x + X + a, y - v / 2, x + X + a, y + v / 2, x + X, y + v);
-  g.quadraticCurveTo(x + X, y + Y, x + u, y + Y); g.bezierCurveTo(x + u / 2, y + Y + b, x - u / 2, y + Y + b, x - u, y + Y); g.quadraticCurveTo(x - X, y + Y, x - X, y + v); g.bezierCurveTo(x - X - a, y + v / 2, x - X - a, y - v / 2, x - X, y - v); g.quadraticCurveTo(x - X, y - Y, x - u, y - Y); g.closePath();
+  const q = QUARTER, r = [...q].reverse(), P = [...q, ...r.slice(1).map(([a, b]) => [-a, b]), ...q.slice(1).map(([a, b]) => [-a, -b]), ...r.slice(1, -1).map(([a, b]) => [a, -b])], n = P.length, mid = i => [x + (P[i % n][0] + P[(i + 1) % n][0]) / 2, y + (P[i % n][1] + P[(i + 1) % n][1]) / 2];
+  g.moveTo(...mid(0)); for (let i = 1; i <= n; i++) g.quadraticCurveTo(x + P[i % n][0], y + P[i % n][1], ...mid(i)); g.closePath();
 };
 const shape = (g, draw) => { g.beginPath(); draw(); g.closePath(); };
 const fade = (g, x0, y0, x1, y1, ...stops) => { const f = g.createLinearGradient(x0, y0, x1, y1); stops.forEach((c, i) => Array.isArray(c) ? f.addColorStop(c[0], c[1]) : f.addColorStop(i / (stops.length - 1), c)); return f; };
@@ -74,7 +75,8 @@ class DrawnMenu extends W.Menu {
     const E = this.extra, tile = 4 * this.cells.dx, tw = tile * this.vw / 608, r = this.vw / 832, wave = this.pic('wave', tw + 2, 456 + E, (g, w, h) => {
       g.translate(0, 16 + E); const c = w / 2, edge = () => { g.moveTo(-90, 331); g.lineTo(c - 291 * r, 331); g.bezierCurveTo(c - 220.6 * r, 331, c - 194.7 * r, 379.7, c - 116 * r, 379.7); g.lineTo(c + 116 * r, 379.7); g.bezierCurveTo(c + 194.7 * r, 379.7, c + 220.6 * r, 331, c + 291 * r, 331); g.lineTo(w + 90, 331); };
       g.save(); g.beginPath(); edge(); g.lineTo(w + 90, h + 9); g.lineTo(-90, h + 9); g.closePath(); g.fillStyle = '#ced0d8'; g.fill(); g.clip();
-      g.beginPath(); edge(); g.lineTo(w + 90, 200); g.lineTo(-90, 200); g.closePath(); this.shadow(g, '#70727b', 45); g.fillStyle = '#70727b'; g.fill(); g.restore(); g.beginPath(); edge(); g.strokeStyle = BLUE; g.lineWidth = 2.1; g.stroke();
+      g.beginPath(); edge(); g.lineTo(w + 90, 200); g.lineTo(-90, 200); g.closePath(); this.shadow(g, '#70727b', 45); g.fillStyle = '#70727b'; g.fill(); this.shadow(g, '#0000', 0);
+      g.fillStyle = fade(g, 0, 331, 0, 456, '#ffffff2b', [.23, '#ffffff33'], [.49, '#ffffff3d'], [.68, '#ffffff21'], [.84, '#ffffff0d'], '#ffffff00'); g.fillRect(0, 331, w, 125); g.restore(); g.beginPath(); edge(); g.strokeStyle = BLUE; g.lineWidth = 2.1; g.stroke();
     });
     for (const d of [-1, 0, 1]) this.put(wave, shift + tile * d, -E / 2, o);
     this.put(this.pic('buttons', this.vw, 456 + E, (g, w) => {
@@ -82,17 +84,22 @@ class DrawnMenu extends W.Menu {
       for (const s of [0, 1]) {
         const x = 76 * r, y = s ? 384.5 : 384, R = s ? 38.2 : 36.6, end = 53 + 76 * r; g.save(); if (s) { g.translate(w, 0); g.scale(-1, 1); }
         // Recess: a darker rim below, then the pill itself with a light edge
-        g.beginPath(); g.roundRect(-90, 343, end + 90, 94, 47); g.fillStyle = '#bdbfc7'; g.fill(); g.beginPath(); g.roundRect(-90, 338, end + 84, 95, 47.5); g.fillStyle = fade(g, 0, 338, 0, 433, '#aeb0b7', [.13, '#b5b7be'], [.25, '#c0c2c9'], [.4, '#c8cad2'], [.6, '#cbcdd4'], '#cbcdd5'); g.fill();
-        g.save(); g.clip(); g.strokeStyle = fade(g, 0, 338, 0, 433, '#b6b8be', [.2, '#d2d4da'], [.75, '#d4d6db'], '#c9cad0'); this.shadow(g, '#d4d6dbb0', 1.6); g.lineWidth = 7; g.stroke(); this.shadow(g, '#0000', 0);
-        g.beginPath(); g.roundRect(-90, 346.5, end + 75, 78, 39); g.strokeStyle = fade(g, 0, 344, 0, 390, '#a5a7ae', '#a5a7ae00'); g.lineWidth = 4; g.stroke(); g.restore();
+        g.beginPath(); g.roundRect(-90, 343, end + 90, 94, 47); g.fillStyle = '#c2c3ca'; g.fill(); g.beginPath(); g.roundRect(-90, 338, end + 84, 95, 47.5); g.fillStyle = fade(g, 0, 338, 0, 433, '#bcbdc1', [.13, '#c3c5c9'], [.25, '#cccdd1'], [.4, '#d4d5d9'], [.5, '#d7d8dc'], [.75, '#d3d4da'], '#d0d1d7'); g.fill();
+        g.save(); g.clip(); g.strokeStyle = fade(g, 0, 338, 0, 433, '#c0c1c6', [.2, '#d9dade'], [.75, '#dbdce0'], '#cfd0d5'); this.shadow(g, '#d4d6dbb0', 1.6); g.lineWidth = 7; g.stroke(); this.shadow(g, '#0000', 0);
+        g.beginPath(); g.roundRect(-90, 346.5, end + 75, 78, 39); g.strokeStyle = fade(g, 0, 344, 0, 390, '#b1b2b7', '#b1b2b700'); g.lineWidth = 4; g.stroke(); g.restore();
         g.beginPath(); g.arc(x + 4.5, y + 5, R, 0, 7); g.fillStyle = '#b2b4bb'; g.fill(); g.restore();
         const X = s ? w - x : x; g.beginPath(); g.arc(X, y, R, 0, 7); const f = g.createRadialGradient(X, y - 1.5, 0, X, y - 1.5, R * 1.04); f.addColorStop(0, '#d5d5d5'); f.addColorStop(.55, '#d4d4d4'); f.addColorStop(.74, '#cbcbcb'); f.addColorStop(.87, '#c2c2c2'); f.addColorStop(1, '#bababb'); g.fillStyle = f; g.fill();
-        g.save(); g.clip(); g.fillStyle = fade(g, X - R, y - R, X, y, '#ffffffc0', '#ffffff00'); g.fillRect(X - R, y - R, 2 * R, 2 * R); // gloss
-        g.beginPath(); g.moveTo(X - 24, y + 14); g.bezierCurveTo(X - 40, y - 8, X - 26, y - 34, X + 3, y - 30); g.quadraticCurveTo(X + 15, y - 28, X + 15, y - 21); g.bezierCurveTo(X + 14, y - 4, X - 4, y + 15, X - 24, y + 14); g.closePath(); g.fillStyle = '#ffffff62'; g.fill(); g.restore();
+        g.save(); g.clip(); g.fillStyle = fade(g, X - R, y - R, X, y, '#ffffff50', '#ffffff00'); g.fillRect(X - R, y - R, 2 * R, 2 * R); // gloss
+        g.beginPath(); g.moveTo(X - 24, y + 14); g.bezierCurveTo(X - 40, y - 8, X - 26, y - 34, X + 3, y - 30); g.quadraticCurveTo(X + 15, y - 28, X + 15, y - 21); g.bezierCurveTo(X + 14, y - 4, X - 4, y + 15, X - 24, y + 14); g.closePath(); g.fillStyle = fade(g, 0, y - 32, 0, y, '#ffffff18', '#ffffff68'); g.fill(); g.restore();
         if (!s) text(g, 'Wii', X, y + 7.5, 22.5, '#a6a6a7', { bold: 700, gap: .4 }); else { g.fillStyle = '#9f9f9f'; g.beginPath(); g.roundRect(X - 21.5, y - 13, 43, 27.4, 1.6); g.fill(); g.save(); g.clip(); g.fillStyle = '#ffffff1c'; g.beginPath(); g.moveTo(X - 24, y + 14); g.bezierCurveTo(X - 40, y - 8, X - 26, y - 34, X + 3, y - 30); g.lineTo(X + 15, y - 21); g.bezierCurveTo(X + 14, y - 4, X - 4, y + 15, X - 24, y + 14); g.fill(); g.beginPath(); g.moveTo(X - 23, y - 7.2); g.lineTo(X, y + 3.6); g.lineTo(X + 23, y - 7.2); g.lineJoin = 'miter'; g.strokeStyle = '#d9d9d9'; g.lineWidth = 1.9; g.stroke(); g.restore(); }
         g.beginPath(); g.arc(X, y, R, 0, 7); g.strokeStyle = BLUE; g.lineWidth = 2; g.stroke();
       }
     }), 0, -E / 2, o);
+    this.put(this.pic('card', 44, 52, g => { // the SD card button
+      const card = (d, y) => { g.beginPath(); g.moveTo(6 + d, 4 + d + y); g.lineTo(31 - d * .4, 4 + d + y); g.lineTo(37 - d, 10 + d * .4 + y); g.lineTo(37 - d, 44 - d + y); g.lineTo(6 + d, 44 - d + y); g.closePath(); g.lineJoin = 'round'; };
+      g.translate(1.5, 1.5); card(0, 0); g.fillStyle = g.strokeStyle = '#b4b6bd'; g.lineWidth = 1.5; g.fill(); g.stroke(); g.translate(-1.5, -1.5); card(0, 0); g.fillStyle = fade(g, 0, 4, 0, 44, '#d6d6d7', '#c4c4c5'); g.fill(); g.strokeStyle = '#8f8f90'; g.lineWidth = 1.8; g.stroke();
+      g.fillStyle = '#fbfbfb'; g.fillRect(9, 11, 25, 24.5); g.fillStyle = '#9d9d9e'; g.fillRect(9, 36, 25, 5); g.save(); g.translate(21.5, 27); g.transform(1.25, 0, -.2, 1, 0, 0); text(g, 'SD', 0, 0, 11, '#a9a9aa', { bold: 700 }); g.restore();
+    }), ((53 + 119 * this.vw / 832) / this.vw - .5) * 608, 228 - 416.5 - E, o);
     const now = new Date(), T = String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0'), dots = now.getSeconds() & 1;
     this.put(this.pic('clock' + T + dots, 124, 40, g => { g.fillStyle = '#9b9b9b'; [...T].forEach((c, i) => digit(g, c, [3.5, 29.5, 72, 98][i], 3)); if (dots) for (const y of [13.2, 27.2]) { g.beginPath(); g.arc(62, y, 2.8, 0, 7); g.fill(); } }), 0, -138 - E, o);
     const date = now.toLocaleDateString(W.menuText(this.lang)[2], { weekday: 'short', day: 'numeric', month: 'numeric' }).replace('.,', '').replace(',', '');

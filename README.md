@@ -7,7 +7,7 @@ click, and warnings about anything that could go wrong on a real console. The pa
 
 It is a plain web page: open it, drop WADs or folders into it. No upload, no server side, everything is read in the browser.
 The menu is drawn from scratch (`js/drawn.js`); the repository contains no Nintendo files. Menu music
-is off until there are sound files in `sound/`.
+plays from the files in `sound/` once it is switched on.
 
 ## On your own computer
 `pythonw wad_preview.pyw [file.wad | folder ...]` opens the same page in its own window and loads the given files at once.

@@ -4,7 +4,7 @@ const W = globalThis.W, $ = id => document.getElementById(id), esc = s => String
 const tv = $('tv'), side = $('side'), screen = $('screen'), marks = $('marks'), items = []; let menu = null, shown = null, busy = '', sayT = 0;
 const home = ['127.0.0.1', 'localhost', ''].includes(location.hostname), t = W.t;
 const store = { get: (k, d) => { try { return localStorage.getItem('wad.' + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('wad.' + k, v); } catch { /* private window */ } } };
-for (const [k, d] of [['region', 'EU'], ['lang', home ? 'GER' : 'ENG'], ['aspect', 'wide'], ['vol', '60']]) $(k).value = store.get(k, d); $('music').checked = store.get('music', '1') === '1';
+for (const [k, d] of [['region', 'EU'], ['lang', home ? 'GER' : 'ENG'], ['aspect', 'wide'], ['vol', '60']]) $(k).value = store.get(k, d); $('music').checked = store.get('music', '0') === '1';
 // The page speaks German when the console does, otherwise English
 const speak = () => { W.ui = $('lang').value === 'GER' ? 'de' : 'en'; document.documentElement.lang = W.ui; document.title = t`WAD Preview`; for (const e of document.querySelectorAll('[data-t]')) { e.dataset.t ||= e.textContent.trim(); e.textContent = W.say(e.dataset.t); } }; speak();
 const set = () => ({ region: $('region').value, lang: $('lang').value });
