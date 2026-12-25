@@ -1,0 +1,10 @@
+<!DOCTYPE html><meta charset="utf-8"><title>lab</title><style>body{margin:0;background:#456;font:12px sans-serif;color:#fff}canvas{display:block}#g{display:flex;flex-wrap:wrap;gap:4px}img{display:block}</style><div id="g"></div>
+<script src="/js/text.js"></script><script src="/js/de.js"></script><script src="/js/crypto.js"></script><script src="/js/format.js"></script><script src="/js/render.js"></script><script src="/js/wad.js"></script><script src="/js/check.js"></script><script src="/js/menu.js"></script><script src="/local/wii.js"></script>
+<script>
+W.loadLocal();
+const cv=document.createElement('canvas'); cv.width=832; cv.height=456; const R=new W.Renderer(cv,{preserveDrawingBuffer:true});
+const g=document.getElementById('g');
+function snap(label,w=416,h=228){const o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(cv,0,0,w,h);const d=document.createElement('div');d.append(o,label);g.append(d);return o}
+const all=(async()=>{const L=await(await fetch('/api/files')).json();return Promise.all(L.map(async(n,i)=>W.openWad(new Uint8Array(await(await fetch('/api/file/'+i)).arrayBuffer()),n,W.keys).catch(e=>({file:n,err:e.message}))))})();
+async function sheet(kind,frames,from=0,to=99,lang='ENG'){g.textContent='';const E=[];for(const O of (await all).slice(from,to)){try{const P=O.banner?.parts[kind];if(!P?.files)continue;const s=new W.Scene(P.files,kind,W.fonts);s.setLanguage(s.languages.includes(lang)?lang:s.languages[0]);for(const f of frames){s.seek(f);R.begin([0,0,0]);if(kind==='icon')R.draw(s,{sx:3.2,sy:3.2});else R.draw(s);snap(O.file.slice(0,24)+' f'+f+' '+[...s.problems].join())}R.free(s)}catch(e){E.push(O.file+': '+e.message)}}return E}
+</script>

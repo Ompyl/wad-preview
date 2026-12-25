@@ -1,0 +1,111 @@
+// Window: loading files, side panel, sound, input
+(async () => {
+const W = globalThis.W, $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const tv = $('tv'), side = $('side'), screen = $('screen'), marks = $('marks'), items = []; let menu = null, shown = null, busy = '', sayT = 0;
+const home = ['127.0.0.1', 'localhost', ''].includes(location.hostname), t = W.t;
+const store = { get: (k, d) => { try { return localStorage.getItem('wad.' + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('wad.' + k, v); } catch { /* private window */ } } };
+for (const [k, d] of [['region', 'EU'], ['lang', home ? 'GER' : 'ENG'], ['aspect', 'wide'], ['vol', '60']]) $(k).value = store.get(k, d);
+// The page speaks German when the console does, otherwise English
+const speak = () => { W.ui = $('lang').value === 'GER' ? 'de' : 'en'; document.documentElement.lang = W.ui; document.title = t`WAD Preview`; for (const e of document.querySelectorAll('[data-t]')) { e.dataset.t ||= e.textContent.trim(); e.textContent = W.say(e.dataset.t); } }; speak();
+const set = () => ({ region: $('region').value, lang: $('lang').value });
+const say = (t, ms = 4000) => { $('say').textContent = t; clearTimeout(sayT); if (t && ms) sayT = setTimeout(() => $('say').textContent = '', ms); };
+
+// On the own computer the menu can use the console's files if they were set up; ?menu=drawn skips them
+if (home && new URLSearchParams(location.search).get('menu') !== 'drawn') await new Promise(r => { const s = document.createElement('script'); s.src = 'local/wii.js'; s.onload = s.onerror = r; document.head.append(s); });
+const on = { banner: play, close: () => { stop(); show(null); }, open: c => { stop(); show(c); }, start: c => say(c.paths?.length ? t`Preview only. On the Wii the channel starts here; its program points to: ${c.paths[0]}` : t`Preview only. On the Wii the channel starts here.`) };
+try { if (W.local) W.loadLocal(); menu = new (W.local ? W.Menu : W.DrawnMenu)(tv, on); } catch (e) { side.innerHTML = `<h1>${t`Display does not start`}</h1><p>${esc(e.message)}</p>`; throw e; }
+menu.wide = $('aspect').value === 'wide'; menu.setLang($('lang').value);
+
+// ---------- sound ----------
+let ctx = null, gain = null, src = null;
+function play(c) {
+  stop(); const s = c.sound; if (!s?.channels?.[0]?.length) return; ctx ??= new AudioContext(); ctx.resume(); if (!gain) { gain = ctx.createGain(); gain.connect(ctx.destination); } volume();
+  const n = Math.max(1, Math.min(s.samples, s.channels[0].length)), b = ctx.createBuffer(s.channels.length, n, Math.max(3000, Math.min(768000, s.rate))); s.channels.forEach((d, i) => b.copyToChannel(d.subarray(0, n), i));
+  const fade = ctx.createGain(), node = ctx.createBufferSource(); node.buffer = b; node.loop = s.loop; if (s.loop) { node.loopStart = s.loopStart / s.rate; node.loopEnd = n / s.rate; } node.connect(fade).connect(gain); node.start(); src = { node, fade };
+}
+function stop() { if (!src) return; const { node, fade } = src; src = null; fade.gain.setTargetAtTime(0, ctx.currentTime, .06); node.stop(ctx.currentTime + .4); }
+function volume() { if (gain) gain.gain.value = ($('vol').value / 100) ** 2; }
+
+// ---------- loading ----------
+const lower = n => n.toLowerCase();
+async function add(files) {
+  files = files.filter(f => /\.(wad|bnr|app)$/i.test(f.name)); if (!files.length) { say(t`No WAD file among them.`); return; }
+  let i = 0; for (const f of files) {
+    busy = t`Reading ${++i} of ${files.length}: ${f.name}`; if (menu.mode === 'grid' && !shown) panel(); await new Promise(r => setTimeout(r));
+    let O; try { O = await W.openWad(new Uint8Array(await f.arrayBuffer()), f.name, W.keys); W.check(O, set()); } catch (e) { O = { file: f.name, kind: 'error', level: 'bad', checks: [{ level: 'bad', title: t`Cannot be read`, text: e.message }] }; }
+    for (const c of O.contents ?? []) { delete c.data; delete c.enc; } O.tikId && (O.sigs = [O.tikSig, O.tmdSig]); delete O.tik; delete O.tmd;
+    const old = items.findIndex(x => x.file === O.file && x.id === O.id); if (old >= 0) items[old] = O; else items.push(O);
+  }
+  busy = ''; refresh();
+}
+const isChannel = O => !!O.banner?.parts?.icon && (O.kind === 'bnr' || O.id.startsWith('0001000'));
+function refresh() { for (const O of items) if (O.kind !== 'error') W.check(O, set(), items); menu.setChannels(items.filter(isChannel)); if (shown && !items.includes(shown)) shown = null; panel(); }
+async function walk(e) { if (e.isFile) return [await new Promise((r, x) => e.file(r, x))]; const rd = e.createReader(), out = []; for (;;) { const l = await new Promise((r, x) => rd.readEntries(r, x)); if (!l.length) break; for (const c of l) out.push(...await walk(c)); } return out; }
+
+// ---------- side panel ----------
+const WORD = () => ({ brick: t`Brick risk: do not install`, bad: t`Problems found`, ok: t`No problems found` }), SIG = () => ({ ok: t`Nintendo original`, fake: t`self-signed`, bad: t`invalid`, unknown: t`cannot be checked` });
+function show(O) { shown = O; panel(); side.scrollTop = 0; }
+function panel() {
+  if (shown) return detail(shown);
+  if (!items.length) { side.innerHTML = `<h1>${busy ? t`One moment` : t`No WADs yet`}</h1><p>${busy ? esc(busy) : t`Drop WAD files or a whole folder into this window.`}</p>${busy ? '' : `<p class="soft">${t`Everything stays in your browser, nothing is uploaded.`}</p>`}`; return; }
+  const n = l => items.filter(O => O.level === l).length, parts = [n('brick') && t`${n('brick')} with brick risk`, n('bad') && t`${n('bad')} with problems`].filter(Boolean), rank = { brick: 0, bad: 1, ok: 2 };
+  side.innerHTML = `<h1>${items.length === 1 ? t`1 file` : t`${items.length} files`}</h1><p class="soft">${esc(busy || (parts.length ? parts.join(', ') : t`No problems found`))}</p><ul class="rows">${items.map((O, i) => [O, i]).sort((a, b) => rank[a[0].level] - rank[b[0].level]).map(([O, i]) => `<li><button data-i="${i}"><s class="${O.level}"></s><span>${esc(O.banner ? W.title(O, $('lang').value) : O.file)}</span>${O.banner ? `<small>${esc(O.file)}</small>` : ''}${O.level !== 'ok' ? `<small class="${O.level}">${esc(O.checks[0].title)}</small>` : ''}</button></li>`).join('')}</ul><div class="acts" style="margin-top:16px"><button data-act="clear">${t`Clear list`}</button></div>`;
+}
+function detail(O) {
+  const s = O.sound, b = O.banner, facts = O.kind !== 'wad' ? [[t`File`, O.file]] : [[t`File`, O.file], [t`ID`, O.code], [t`Region`, W.REGNAME[W.REG[O.region]] ?? O.region], ['IOS', O.ios || '–'], [t`Version`, O.version], [t`Space`, O.blocks === 1 ? t`1 block (${W.kb(O.size)})` : t`${W.num(O.blocks)} blocks (${W.kb(O.size)})`], [t`Signature`, SIG()[O.sigs.includes('bad') ? 'bad' : O.sigs.includes('unknown') ? 'unknown' : O.sigs.includes('fake') ? 'fake' : 'ok']]];
+  if (b?.iconHeap) facts.push([t`Icon memory`, t`${W.num(b.iconHeap)} of ${W.num(W.ICON_HEAP)} bytes`]); if (s) facts.push([t`Sound`, `${(s.samples / s.rate).toLocaleString(W.locale(), { maximumFractionDigits: 1 })} s, ${s.channels.length > 1 ? 'Stereo' : 'Mono'}, ${s.loop ? t`loops` : t`plays once`}`]); const langs = b?.names ? Object.keys(b.names).length : 0; if (langs) facts.push([t`Names`, langs === 1 ? t`in 1 language` : t`in ${langs} languages`]);
+  const view = [O.iconError && 'Icon: ' + O.iconError, O.bannerError && 'Banner: ' + O.bannerError].filter(Boolean);
+  side.innerHTML = `<div class="acts"><button data-act="back">${t`All files`}</button>${isChannel(O) && menu.current !== O ? `<button data-act="view">${t`View`}</button>` : ''}<button data-act="remove">${t`Remove`}</button></div><h1>${esc(b ? W.title(O, $('lang').value) : O.file)}</h1><div class="verdict ${O.level}">${WORD()[O.level]}</div>${O.checks.map(c => `<div class="check ${c.level}"><b>${esc(c.title)}</b><p>${esc(c.text)}</p></div>`).join('')}${view.length ? `<div class="check"><b>${t`Preview incomplete`}</b><p>${esc(view.join(' · '))}</p></div>` : ''}<h2>${t`Details`}</h2><dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${O.paths?.length ? `<h2>${t`Paths in the program`}</h2><p class="soft">${O.paths.map(esc).join('<br>')}</p>` : ''}<h2>${t`Good to know`}</h2><p class="soft">${t`Only the file is checked, not your console. Make a BootMii backup of the NAND before every installation.`}</p>`;
+}
+side.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const a = b.dataset.act;
+  if (b.dataset.i !== undefined) { const O = items[b.dataset.i], k = menu.channels.indexOf(O); if (k >= 0 && menu.mode === 'grid') menu.open(k); if (menu.current !== O) show(O); }
+  else if (a === 'back') { if (menu.mode === 'banner') menu.close(); else show(null); }
+  else if (a === 'view') { const k = menu.channels.indexOf(shown); if (menu.mode === 'grid') menu.open(k); }
+  else if (a === 'remove' || a === 'clear') { const O = shown; if (menu.mode === 'banner') menu.close(); stop(); if (a === 'clear') items.length = 0; else items.splice(items.indexOf(O), 1); shown = null; refresh(); }
+});
+
+// ---------- input ----------
+const pos = e => { const r = tv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+let last = null; tv.addEventListener('pointermove', e => { last = pos(e); }); tv.addEventListener('pointerleave', () => { last = null; menu.move(null); });
+tv.addEventListener('click', e => { last = pos(e); menu.click(...last); });
+addEventListener('keydown', e => {
+  if (e.target.matches('input,select')) return; const d = { ArrowRight: 1, ArrowLeft: -1, '+': 1, '-': -1 }[e.key];
+  if (e.key === 'Escape') { if (menu.mode === 'banner') menu.close(); else if (menu.mode === 'grid') show(null); } else if (d) { if (menu.mode === 'banner') menu.channels.length > 1 && menu.next(d); else menu.turn(d); }
+});
+$('open').onclick = () => $('files').click(); $('folder').onclick = () => $('dir').click();
+for (const id of ['files', 'dir']) $(id).onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) add(f); };
+$('bar').onsubmit = e => e.preventDefault();
+for (const id of ['region', 'lang', 'aspect']) $(id).onchange = () => { store.set(id, $(id).value); speak(); menu.wide = $('aspect').value === 'wide'; menu.setLang($('lang').value); size(); refresh(); };
+$('vol').oninput = () => { store.set('vol', $('vol').value); volume(); };
+addEventListener('dragover', e => { e.preventDefault(); screen.classList.add('drop'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) screen.classList.remove('drop'); });
+addEventListener('drop', async e => { e.preventDefault(); screen.classList.remove('drop'); const en = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry?.()).filter(Boolean); try { add(en.length ? (await Promise.all(en.map(walk))).flat() : [...e.dataTransfer.files]); } catch (x) { say(t`Reading failed: ${x.message}`); } });
+
+// ---------- main loop ----------
+function size() {
+  const ar = (menu.wide ? 832 : 608) / 456, w = Math.min(screen.clientWidth, screen.clientHeight * ar), h = w / ar, d = Math.min(3, devicePixelRatio || 1); tv.style.width = marks.style.width = w + 'px'; tv.style.height = marks.style.height = h + 'px';
+  const W2 = Math.round(w * d), H2 = Math.round(h * d); if (W2 && (tv.width !== W2 || tv.height !== H2)) { tv.width = W2; tv.height = H2; }
+}
+new ResizeObserver(size).observe(screen); size();
+function badges() {
+  const on = menu.mode === 'grid' && !menu.scroll && menu.place; let h = '';
+  if (on) for (const [i, m] of Object.entries(menu.place)) { const c = menu.channels[i]; if (c && c.level !== 'ok') h += `<i class="${c.level}" style="left:${((m[4] + 58 + 304) / 608 * 100).toFixed(2)}%;top:${((228 - m[5] - 43) / 456 * 100).toFixed(2)}%">!</i>`; } if (badges.h !== h) marks.innerHTML = badges.h = h;
+}
+let t0 = 0, acc = 0;
+function loop(t) {
+  requestAnimationFrame(loop); acc = Math.min(6, acc + (t - t0) * .06); t0 = t; const n = Math.floor(acc + .02); if (!n) return; acc -= n; menu.tick(n);
+  if (last) menu.move(...last); menu.draw(); badges();
+}
+requestAnimationFrame(loop);
+if (!W.local) tv.style.cursor = 'url(pointer.png) 47 43, pointer'; else try { // the console's own pointer
+  const t = W.tpl([...W.menuFiles.cursor].find(([k]) => k.endsWith('/defcursor_final64_a.tpl'))[1]), a = document.createElement('canvas'); a.width = t.w; a.height = t.h; a.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(t.rgba), t.w, t.h), 0, 0);
+  tv.style.cursor = `url(${a.toDataURL()}) 23 6, pointer`;
+} catch { /* keep the normal pointer */ }
+panel(); W.app = { menu, items, add, show };
+
+// Files given on the command line, and a sign of life so that the little server knows when to stop
+if (home && location.protocol === 'http:') {
+  fetch('/api/files').then(r => r.json()).then(L => L.length && add(L.map((name, i) => ({ name, arrayBuffer: async () => { const r = await fetch('/api/file/' + i); if (!r.ok) throw new Error(t`The file is gone`); return r.arrayBuffer(); } })))).catch(() => {});
+  setInterval(() => fetch('/api/ping').catch(() => {}), 20000); addEventListener('pagehide', () => navigator.sendBeacon('/api/bye'));
+}
+})();
