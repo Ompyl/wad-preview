@@ -15,7 +15,7 @@ const OPEN = 26, CLOSE = 20, ease = t => t * t * (3 - 2 * t);
 
 class Menu {
   constructor(canvas, on = {}) {
-    this.R = new W.Renderer(canvas, { preserveDrawingBuffer: true }); this.canvas = canvas; this.on = on; this.channels = []; this.page = 0; this.mode = 'grid'; this.hover = -1; this.btn = 0; this.lang = 'GER'; this.frame = 0; this.focus = new Map(); this.scroll = null; this.bf = { a: 0, b: 0 }; this.setup();
+    this.R = new W.Renderer(canvas, { preserveDrawingBuffer: true }); this.canvas = canvas; this.on = on; this.channels = []; this.page = 0; this.mode = 'grid'; this.hover = -1; this.btn = 0; this.lang = 'GER'; this.frame = 0; this.focus = new Map(); this.scroll = null; this.bf = { a: 0, b: 0 }; this.setup(); this.R.extra = this.extra;
   }
   setup() {
     const S = (arc, name) => new W.Scene(W.menuFiles[arc], name, W.fonts); this.S = S;
@@ -81,7 +81,8 @@ class Menu {
     if (this.channels.length > 1) this.arrows({ x: 0, y: 0, sx: 1, sy: 1, alpha }, true, true, false);
   }
   get txt() { return W.menuText(this.lang); }
-  get cells() { return { x: -192, y: 145, dx: 128, dy: 96, k: 1 }; } // centre of the first channel, distances, size
+  get extra() { return 0; } // more height below the 456 of a normal picture
+  get cells() { return { x: -192, y: 145, dx: 128, dy: 96, k: 1, arrow: 53 }; } // centre of the first channel, distances, size
   get buttons() { return this.wide ? [100, 87] : [126, 119]; } // centre and half width
   draw() {
     const R = this.R, t = this.t ?? 0; if (this.mode === 'grid') { R.begin([206, 208, 216]); this.drawGrid(); return; }
@@ -100,9 +101,9 @@ class Menu {
   }
   // ----- input -----
   hit(x, y) { // canvas fraction 0..1 to layout units
-    const lx = x * 608 - 304, ly = 228 - y * 456, C = this.cells, k = this.wide ? 608 / 832 : 1;
+    const lx = x * 608 - 304, ly = 228 - y * (456 + this.extra), C = this.cells, k = this.wide ? 608 / 832 : 1;
     if (this.mode === 'banner') { for (const [n, s] of [['a', -1], ['b', 1]]) if (Math.abs(lx - s * this.buttons[0]) < this.buttons[1] && Math.abs(ly + 160) < 36) return { btn: n }; if (this.channels.length > 1 && Math.abs(ly - 53) < 40 && Math.abs(lx) > 304 - 60) return { arrow: Math.sign(lx) }; return {}; }
-    if (this.mode !== 'grid') return {}; if (Math.abs(ly - 53) < 36 && Math.abs(lx) > 304 - 42 * k - 14 && (lx < 0 ? this.page > 0 : this.page < this.pages - 1)) return { arrow: Math.sign(lx) };
+    if (this.mode !== 'grid') return {}; if (Math.abs(ly - C.arrow) < 36 && Math.abs(lx) > 304 - 42 * k - 14 && (lx < 0 ? this.page > 0 : this.page < this.pages - 1)) return { arrow: Math.sign(lx) };
     for (const [i, m] of Object.entries(this.place ?? {})) if (Math.abs(lx - m[4]) < 62 * C.k && Math.abs(ly - m[5]) < 46 * C.k && this.channels[i]) return { cell: +i }; return {};
   }
   move(x, y) { const h = x === null ? {} : this.hit(x, y), c = h.cell ?? -1; if (c !== this.hover) { this.hover = c; if (c >= 0) this.focus.set(c, 0); } this.btn = h.btn ?? 0; this.arw = h.arrow ? h.arrow > 0 ? 'ArwR' : 'ArwL' : null; return h; }

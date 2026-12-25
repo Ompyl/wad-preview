@@ -122,7 +122,7 @@ addEventListener('drop', async e => { e.preventDefault(); screen.classList.remov
 // ---------- main loop ----------
 const page = document.querySelector('main'), narrow = matchMedia('(max-width: 900px)');
 function size() { // the picture on top, below it the options down to the end of the window
-  const ar = (menu.wide ? 832 : 608) / 456, bar = $('bar'), full = page.clientWidth; let w = full;
+  const ar = (menu.wide ? 832 : 608) / (456 + menu.extra), bar = $('bar'), full = page.clientWidth; let w = full;
   for (let i = 0; i < 4; i++) { bar.style.width = w + 'px'; const fit = narrow.matches ? full : Math.max(240, Math.min(w, (page.clientHeight - $('options').offsetHeight) * ar)); if (Math.abs(fit - w) < .5) break; w = fit; } // a narrower bar can need more lines
   const h = Math.round(w / ar), d = Math.min(3, devicePixelRatio || 1); bar.style.width = tv.style.width = marks.style.width = w + 'px'; tv.style.height = marks.style.height = h + 'px';
   const W2 = Math.round(w * d), H2 = Math.round(h * d); if (W2 && (tv.width !== W2 || tv.height !== H2)) { tv.width = W2; tv.height = H2; }
@@ -130,7 +130,7 @@ function size() { // the picture on top, below it the options down to the end of
 { const o = new ResizeObserver(size); o.observe(page); o.observe($('options')); } size();
 function badges() {
   const on = menu.mode === 'grid' && !menu.scroll && menu.place; let h = '';
-  if (on) for (const [i, m] of Object.entries(menu.place)) { const c = menu.channels[i]; if (c && c.level !== 'ok') h += `<i class="${c.level}" style="left:${((m[4] + 58 * menu.cells.k + 304) / 608 * 100).toFixed(2)}%;top:${((228 - m[5] - 43 * menu.cells.k) / 456 * 100).toFixed(2)}%">!</i>`; } if (badges.h !== h) marks.innerHTML = badges.h = h;
+  if (on) for (const [i, m] of Object.entries(menu.place)) { const c = menu.channels[i]; if (c && c.level !== 'ok') h += `<i class="${c.level}" style="left:${((m[4] + 58 * menu.cells.k + 304) / 608 * 100).toFixed(2)}%;top:${((228 - m[5] - 43 * menu.cells.k) / (456 + menu.extra) * 100).toFixed(2)}%">!</i>`; } if (badges.h !== h) marks.innerHTML = badges.h = h;
 }
 let t0 = 0, acc = 0;
 function loop(t) {

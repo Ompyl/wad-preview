@@ -124,12 +124,12 @@ class Renderer {
     gl.bufferData(gl.ARRAY_BUFFER, 4096 * STRIDE * 4, gl.DYNAMIC_DRAW); this.data = new Float32Array(4096 * STRIDE);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, STRIDE * 4, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, STRIDE * 4, 8);
     for (let i = 0; i < 8; i++) { gl.enableVertexAttribArray(2 + i); gl.vertexAttribPointer(2 + i, 2, gl.FLOAT, false, STRIDE * 4, 24 + 8 * i); }
-    this.view = [608, 456]; this.wide = true;
+    this.view = [608, 456]; this.extra = 0; /* more picture below the usual one */ this.wide = true;
   }
   begin(color = [0, 0, 0]) { const gl = this.gl; gl.viewport(0, 0, this.canvas.width, this.canvas.height); gl.disable(gl.SCISSOR_TEST); gl.clearColor(...color.map(c => c / 255), 1); gl.clear(gl.COLOR_BUFFER_BIT); }
   // Rectangle in layout units, centre origin, y up
-  clip(x, y, w, h) { const gl = this.gl, sx = this.canvas.width / 608, sy = this.canvas.height / 456; if (x === undefined) { gl.disable(gl.SCISSOR_TEST); return; } const l = Math.ceil((x + 304) * sx), b = Math.ceil((y + 228) * sy); // rounded inwards, so nothing peeks out beside the mask
-     gl.enable(gl.SCISSOR_TEST); gl.scissor(l, b, Math.max(0, Math.floor((x + w + 304) * sx) - l), Math.max(0, Math.floor((y + h + 228) * sy) - b)); }
+  clip(x, y, w, h) { const gl = this.gl, sx = this.canvas.width / 608, sy = this.canvas.height / (456 + this.extra), low = 228 + this.extra; if (x === undefined) { gl.disable(gl.SCISSOR_TEST); return; } const l = Math.ceil((x + 304) * sx), b = Math.ceil((y + low) * sy); // rounded inwards, so nothing peeks out beside the mask
+     gl.enable(gl.SCISSOR_TEST); gl.scissor(l, b, Math.max(0, Math.floor((x + w + 304) * sx) - l), Math.max(0, Math.floor((y + h + low) * sy) - b)); }
   // Any canvas as a flat rectangle: top left corner and size in layout units
   picture(cv, x, y, w, h, alpha = 1) {
     const gl = this.gl; let h2 = this.textures.get(cv); gl.activeTexture(gl.TEXTURE0);
@@ -138,7 +138,7 @@ class Renderer {
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); this.textures.set(cv, h2);
     }
     let P = this.flat; if (!P) { const prog = gl.createProgram(); for (const [t, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, `#version 300 es\n${F} in vec2 uv[8]; uniform sampler2D T; uniform float a; out vec4 o; void main(){ o=texture(T,uv[0])*a; }`]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(prog, s); } gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('Shader: ' + gl.getProgramInfoLog(prog)); P = this.flat = { prog, proj: gl.getUniformLocation(prog, 'proj'), a: gl.getUniformLocation(prog, 'a') }; }
-    gl.useProgram(P.prog); gl.uniform4f(P.proj, 2 / this.view[0], 2 / this.view[1], 0, 0); gl.uniform1f(P.a, alpha); gl.enable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(P.prog); gl.uniform4f(P.proj, 2 / this.view[0], 2 / (this.view[1] + this.extra), 0, this.extra / (this.view[1] + this.extra)); gl.uniform1f(P.a, alpha); gl.enable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const D = this.data; [0, 1, 2, 2, 1, 3].forEach((k, i) => { const o = i * STRIDE, u = k & 1, v = k >> 1; D[o] = x + u * w; D[o + 1] = y - v * h; D[o + 6] = u; D[o + 7] = v; }); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, 6 * STRIDE); gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
   drop(cv) { const h = this.textures.get(cv); if (h) { this.gl.deleteTexture(h); this.textures.delete(cv); } }
@@ -158,7 +158,7 @@ class Renderer {
   // quads: [x0,y0,x1,y1, colours[4], uvsets[]] in pane space; corner order LT RT LB RB
   quads(scene, m, mtx, quads, alpha, extraTex) {
     const gl = this.gl, c = m.cur, texs = c.maps.map(n => scene.tex.get(n)); if (extraTex) texs.push(extraTex); const n = Math.min(8, texs.length), P = this.program(m, n);
-    gl.useProgram(P.prog); gl.uniform4f(P.proj, 2 / this.view[0], 2 / this.view[1], 0, 0);
+    gl.useProgram(P.prog); gl.uniform4f(P.proj, 2 / this.view[0], 2 / (this.view[1] + this.extra), 0, this.extra / (this.view[1] + this.extra));
     gl.uniform4iv(P.R, c.colors.flat().map(Math.trunc)); gl.uniform4iv(P.K, c.konst.flat().map(v => Math.max(0, Math.min(255, Math.trunc(v)))));
     const Z = new Float32Array(16).fill(1);
     for (let i = 0; i < n; i++) {

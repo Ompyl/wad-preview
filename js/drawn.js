@@ -23,20 +23,21 @@ class DrawnMenu extends W.Menu {
   setLang(l) { super.setLang(l); this.wipe(); }
   get vw() { return this._w ? 832 : 608; } // picture size in square units: vw x 456
   // Larger channels than on the console (13/12) and a lower wave, because the options continue the picture below
-  get cells() { return { x: -208, y: 160, dx: 416 / 3, dy: 104, k: 13 / 12 }; }
+  get extra() { return 44; }
+  get cells() { return { x: -208, y: 140, dx: 416 / 3, dy: 104, k: 13 / 12, arrow: 40 }; }
   cellPic(key, w, h, paint) { const k = this.cells.k; return this.pic(key, w * k, h * k, g => { g.scale(k, k); paint(g, w, h); }); }
   wipe() { for (const c of this.art.values()) this.R.drop(c); this.art.clear(); }
   // Paints a picture once per size and keeps it
   pic(key, w, h, paint) {
-    const s = this.canvas.height / 456; if (this.scale !== s) { this.scale = s; this.wipe(); } let c = this.art.get(key); if (c) return c; if (this.art.size > 60) this.wipe();
+    const s = this.canvas.height / (456 + this.extra); if (this.scale !== s) { this.scale = s; this.wipe(); } let c = this.art.get(key); if (c) return c; if (this.art.size > 60) this.wipe();
     c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s)); c.unit = [w, h]; const g = c.getContext('2d'); g.scale(c.width / w, c.height / h); paint(g, w, h); this.art.set(key, c); return c;
   }
   // x, y: centre in layout units; the picture itself is in square units
-  put(c, x, y, o = NONE, alpha = 1, zoom = 1) { const w = c.unit[0] * 608 / this.vw * o.sx * zoom, h = c.unit[1] * o.sy * zoom, X = o.x + x * o.sx, Y = o.y + y * o.sy; if (alpha > 0 && Math.abs(X) - w / 2 < 304 && Math.abs(Y) - h / 2 < 228) this.R.picture(c, X - w / 2, Y + h / 2, w, h, alpha); }
+  put(c, x, y, o = NONE, alpha = 1, zoom = 1) { const w = c.unit[0] * 608 / this.vw * o.sx * zoom, h = c.unit[1] * o.sy * zoom, X = o.x + x * o.sx, Y = o.y + y * o.sy; if (alpha > 0 && Math.abs(X) - w / 2 < 304 && Y - h / 2 < 228 && Y + h / 2 > -228 - this.extra) this.R.picture(c, X - w / 2, Y + h / 2, w, h, alpha); }
   shadow(g, color, blur, x = 0, y = 0) { g.shadowColor = color; g.shadowBlur = blur * this.scale; g.shadowOffsetX = x * this.scale; g.shadowOffsetY = y * this.scale; }
 
   drawGrid(cam) {
-    const o = cam ?? NONE, cw = 128 * this.vw / 608; this.put(this.pic('wall', this.vw, 456, (g, w, h) => wall(g, 0, w, h)), 0, 0, o);
+    const o = cam ?? NONE, cw = 128 * this.vw / 608, E = this.extra; this.put(this.pic('wall', this.vw, 456 + E, (g, w, h) => wall(g, 0, w, h)), 0, -E / 2, o);
     const G = this.cells, wide = 4 * G.dx, shift = this.scroll ? -wide * this.scroll.dir * ease(this.scroll.t / 20) : 0, hole = (g, w, h) => tube(g, 6.3, 5.4, w - 12.6, h - 11, 12.5, 3.6, 3); this.place = {};
     const cover = this.cellPic('cover', cw, 96, (g, w, h) => { g.save(); g.scale(1 / G.k, 1 / G.k); wall(g, 0, w * G.k, h * G.k); g.restore(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); hole(g, w, h); g.fill(); g.globalCompositeOperation = 'source-over'; g.beginPath(); hole(g, w, h); g.strokeStyle = '#b5b5b6'; g.lineWidth = 1.9; g.stroke(); });
     for (let d = -1; d < 2; d++) for (let n = 0; n < 12; n++) {
@@ -46,7 +47,7 @@ class DrawnMenu extends W.Menu {
       this.put(cover, x, y, o);
     }
     this.put(this.pic('shade', this.vw, 456, (g, w, h) => { g.fillStyle = fade(g, 0, 0, w, 0, '#0000000d', '#0000', '#0000000d'); g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-in'; g.fillStyle = fade(g, 0, 0, 0, h, '#000', [.35, '#000'], [.72, '#0000'], '#0000'); g.fillRect(0, 0, w, h); }), 0, 0, o);
-    this.bottom(o, shift); this.arrows(o, this.page > 0, this.page < this.pages - 1); if (cam) return;
+    this.bottom(o, shift); this.arrows({ ...o, y: o.y + (G.arrow - 53) * o.sy }, this.page > 0, this.page < this.pages - 1); if (cam) return;
     for (const [i, t] of this.focus) {
       const m = this.place[i]; if (!m) continue; const a = i === this.hover ? Math.min(1, t / 5) : 1 - Math.min(1, t / 10);
       this.put(this.cellPic('focus', cw + 8, 104, (g, w, h) => { g.translate(4, 4); g.beginPath(); tube(g, 6.9, 6, w - 21.8, h - 20.2, 12.5, 3.6, 3); g.strokeStyle = '#4cc4ecb8'; this.shadow(g, '#4cc4ec90', 2); g.lineWidth = 5.6; g.stroke(); }), m[4], m[5], NONE, a);
@@ -63,14 +64,14 @@ class DrawnMenu extends W.Menu {
   }
   // The wave belongs to the page and moves along with it, the buttons stay
   bottom(o, shift) {
-    const tile = 4 * this.cells.dx, tw = tile * this.vw / 608, r = this.vw / 832, wave = this.pic('wave', tw + 2, 456, (g, w, h) => {
-      g.translate(0, 16); const c = w / 2, edge = () => { g.moveTo(-90, 331); g.lineTo(c - 288 * r, 331); g.bezierCurveTo(c - 216 * r, 331, c - 211 * r, 380, c - 121 * r, 380); g.lineTo(c + 121 * r, 380); g.bezierCurveTo(c + 211 * r, 380, c + 216 * r, 331, c + 288 * r, 331); g.lineTo(w + 90, 331); };
+    const E = this.extra, tile = 4 * this.cells.dx, tw = tile * this.vw / 608, r = this.vw / 832, wave = this.pic('wave', tw + 2, 456 + E, (g, w, h) => {
+      g.translate(0, 16 + E); const c = w / 2, edge = () => { g.moveTo(-90, 331); g.lineTo(c - 288 * r, 331); g.bezierCurveTo(c - 216 * r, 331, c - 211 * r, 380, c - 121 * r, 380); g.lineTo(c + 121 * r, 380); g.bezierCurveTo(c + 211 * r, 380, c + 216 * r, 331, c + 288 * r, 331); g.lineTo(w + 90, 331); };
       g.save(); g.beginPath(); edge(); g.lineTo(w + 90, h + 9); g.lineTo(-90, h + 9); g.closePath(); g.fillStyle = '#ced0d8'; g.fill(); g.clip();
       g.beginPath(); edge(); g.lineTo(w + 90, 200); g.lineTo(-90, 200); g.closePath(); this.shadow(g, '#74767f', 34); g.fillStyle = '#74767f'; g.fill(); g.restore(); g.beginPath(); edge(); g.strokeStyle = BLUE; g.lineWidth = 2.1; g.stroke();
     });
-    for (const d of [-1, 0, 1]) this.put(wave, shift + tile * d, 0, o);
-    this.put(this.pic('buttons', this.vw, 456, (g, w) => {
-      g.translate(0, 14);
+    for (const d of [-1, 0, 1]) this.put(wave, shift + tile * d, -E / 2, o);
+    this.put(this.pic('buttons', this.vw, 456 + E, (g, w) => {
+      g.translate(0, 14 + E);
       for (const s of [0, 1]) {
         const x = 76 * r, y = s ? 384.5 : 384, R = s ? 38.2 : 36.6, end = 53 + 76 * r; g.save(); if (s) { g.translate(w, 0); g.scale(-1, 1); }
         // Recess: a darker rim below, then the pill itself with a light edge
@@ -83,11 +84,11 @@ class DrawnMenu extends W.Menu {
         if (!s) text(g, 'Wii', X, y + 7.5, 22.5, '#a6a6a7', { bold: 700, gap: .6 }); else { g.fillStyle = '#a2a2a3'; g.beginPath(); g.roundRect(X - 21.5, y - 13.5, 43, 28, 2.5); g.fill(); g.beginPath(); g.moveTo(X - 21, y - 10.5); g.lineTo(X - 2, y + 2.5); g.quadraticCurveTo(X, y + 3.8, X + 2, y + 2.5); g.lineTo(X + 21, y - 10.5); g.strokeStyle = '#d6d6d7'; g.lineWidth = 2.4; g.stroke(); }
         g.beginPath(); g.arc(X, y, R, 0, 7); g.strokeStyle = BLUE; g.lineWidth = 2; g.stroke();
       }
-    }), 0, 0, o);
+    }), 0, -E / 2, o);
     const now = new Date(), T = String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0'), dots = now.getSeconds() & 1;
-    this.put(this.pic('clock' + T + dots, 124, 40, g => { g.fillStyle = '#9b9b9b'; [...T].forEach((c, i) => digit(g, c, [3.5, 29.5, 72, 98][i], 3)); if (dots) for (const y of [13.2, 27.2]) { g.beginPath(); g.arc(62, y, 2.8, 0, 7); g.fill(); } }), 0, -138, o);
+    this.put(this.pic('clock' + T + dots, 124, 40, g => { g.fillStyle = '#9b9b9b'; [...T].forEach((c, i) => digit(g, c, [3.5, 29.5, 72, 98][i], 3)); if (dots) for (const y of [13.2, 27.2]) { g.beginPath(); g.arc(62, y, 2.8, 0, 7); g.fill(); } }), 0, -138 - E, o);
     const date = now.toLocaleDateString(W.menuText(this.lang)[2], { weekday: 'short', day: 'numeric', month: 'numeric' }).replace('.,', '').replace(',', '');
-    this.put(this.pic('date' + date, 260, 40, g => text(g, date, 130, 29.5, 27.5, '#838383', { gap: 1.1 })), 0, -192, o);
+    this.put(this.pic('date' + date, 260, 40, g => text(g, date, 130, 29.5, 27.5, '#838383', { gap: 1.1 })), 0, -192 - E, o);
   }
   arrows(o, left, right) {
     const c = this.pic('arrow', 34, 52, g => { g.beginPath(); g.moveTo(6, 5.5); g.quadraticCurveTo(12.5, 26, 6, 46.5); g.lineTo(27.5, 26); g.closePath(); g.lineJoin = 'round'; g.strokeStyle = '#2a6cb4'; g.lineWidth = 2.6; g.stroke(); g.fillStyle = fade(g, 0, 6, 0, 46, '#d6f7ff', '#8fe6ff', '#6fd4f7'); g.fill(); });
@@ -102,11 +103,11 @@ class DrawnMenu extends W.Menu {
   }
   drawBanner(alpha) {
     const c = this.current; if (this.cb) try { this.cb.seek(this.bt); this.R.draw(this.cb, { alpha }); } catch (e) { c.bannerError = e.message; this.cb = null; }
-    this.put(this.pic('frame', this.vw, 456, (g, w, h) => {
+    this.put(this.pic('frame', this.vw, 456 + this.extra, (g, w, h) => {
       const box = () => tube(g, 17.5, 12.5, w - 35, 432, 50, 12, 8), split = y => { g.moveTo(0, y + 1.6); g.quadraticCurveTo(w / 2, y - 1.6, w, y + 1.6); }; g.fillStyle = '#000'; g.beginPath(); g.rect(0, 0, w, h); box(); g.fill('evenodd');
       g.save(); g.beginPath(); box(); g.clip(); g.beginPath(); split(340); g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.save(); g.clip(); g.fillStyle = fade(g, 0, 0, w, 0, '#cdcdc3', [.12, '#d5d5cd'], [.5, '#e6e6e3'], [.88, '#d5d5cd'], '#cdcdc3'); g.fillRect(0, 338, w, h);
       g.fillStyle = '#ffffff8c'; for (let y = 342.6; y < h; y += 4) g.fillRect(0, y, w, 1.2); g.fillStyle = fade(g, 0, 345, 0, 448, '#3a382000', '#3a38201c'); g.fillRect(0, 338, w, h); g.restore(); g.beginPath(); split(340); g.strokeStyle = '#111'; g.lineWidth = 1; g.stroke(); g.restore();
-    }), 0, 0, NONE, alpha);
+    }), 0, -this.extra / 2, NONE, alpha);
     const [bx, bw] = this.buttons, k = 608 / this.vw;
     ['a', 'b'].forEach((n, i) => this.put(this.pic('btn' + n, 2 * bw / k + 8, 74, (g, w, h) => {
       const pill = d => { g.beginPath(); g.roundRect(5 + d, 5 + d, w - 10 - 2 * d, h - 10 - 2 * d, 32 - d); }; pill(0); g.fillStyle = '#e2e7ef'; g.fill(); g.save(); g.clip();
