@@ -2,7 +2,7 @@
 
 **[Open browser](https://ompyl.github.io/wad-preview/)**
 
-![A walk through the page: the Wii Menu with nine channels, the banner of Mario Kart Wii, and Mario Party 9 with a brick warning](docs/demo.gif)
+![A walk through the page: the Wii Menu with nine channels, the banners of Mario Kart Wii and Super Mario Galaxy 2, and Mario Party 9 with a brick warning](docs/demo.gif)
 
 Shows Wii channel WADs before they are installed: the icon in the Wii Menu, the animated banner with its music after a
 click, and warnings about anything that could go wrong on a real console. For forwarders it
