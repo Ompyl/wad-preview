@@ -14,7 +14,7 @@ const say = (t, ms = 4000) => { $('say').textContent = t; clearTimeout(sayT); if
 if (home && new URLSearchParams(location.search).get('menu') !== 'drawn') await new Promise(r => { const s = document.createElement('script'); s.src = 'local/wii.js'; s.onload = s.onerror = r; document.head.append(s); });
 const on = { banner: play, close: () => { stop(); show(null); }, open: c => { stop(); show(c); }, start: c => say(c.paths?.length ? t`Preview only. On the Wii the channel starts here; its program points to: ${c.paths[0]}` : t`Preview only. On the Wii the channel starts here.`) };
 try { if (W.local) W.loadLocal(); menu = new (W.local ? W.Menu : W.DrawnMenu)(tv, on); } catch (e) { side.innerHTML = `<h1>${t`Display does not start`}</h1><p>${esc(e.message)}</p>`; throw e; }
-menu.wide = $('aspect').value === 'wide'; menu.setLang($('lang').value);
+const shape = () => { menu.wide = $('aspect').value !== 'std'; $('aspect').textContent = menu.wide ? '16:9' : '4:3'; }; shape(); menu.setLang($('lang').value);
 
 // ---------- sound ----------
 let ctx = null, gain = null, src = null;
@@ -114,7 +114,8 @@ addEventListener('keydown', e => {
 $('open').onclick = () => $('files').click(); $('folder').onclick = () => $('dir').click();
 for (const id of ['files', 'dir']) $(id).onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) add(f); };
 $('bar').onsubmit = e => e.preventDefault();
-for (const id of ['region', 'lang', 'aspect']) $(id).onchange = () => { store.set(id, $(id).value); speak(); menu.wide = $('aspect').value === 'wide'; menu.setLang($('lang').value); size(); refresh(); };
+for (const id of ['region', 'lang']) $(id).onchange = () => { store.set(id, $(id).value); speak(); menu.setLang($('lang').value); size(); refresh(); };
+$('aspect').onclick = () => { store.set('aspect', $('aspect').value = menu.wide ? 'std' : 'wide'); shape(); menu.setLang($('lang').value); size(); refresh(); };
 $('vol').oninput = () => { store.set('vol', $('vol').value); volume(); };
 addEventListener('dragover', e => { e.preventDefault(); screen.classList.add('drop'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) screen.classList.remove('drop'); });
 addEventListener('drop', async e => { e.preventDefault(); screen.classList.remove('drop'); const en = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry?.()).filter(Boolean); try { add(en.length ? (await Promise.all(en.map(walk))).flat() : [...e.dataTransfer.files]); } catch (x) { say(t`Reading failed: ${x.message}`); } });

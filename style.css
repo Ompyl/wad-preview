@@ -23,7 +23,7 @@ button { cursor: pointer; } button:hover { border-color: var(--ink); }
 .dark #bar { background: #000; } .dark #options label { color: #b9bbc2; }
 #options button, #options select { height: 42px; padding: 0 22px; font: inherit; color: #333; border: 2px solid #4fbce6; border-radius: 21px; background: linear-gradient(#fff, #fffffff0 42%, #e6eaf1 50%, #e2e7ef); box-shadow: inset -2px -3px 7px #8397b670, 0 1px 3px #0002; cursor: pointer; transition: scale .12s, box-shadow .12s; }
 #options button:hover, #options select:hover { scale: 1.06; box-shadow: inset -2px -3px 7px #8397b670, 0 0 9px #35c3f5; }
-#options button:active { scale: 1; }
+#options button:active { scale: 1; } #options #aspect { min-width: 84px; }
 #options select { appearance: none; padding: 0 36px 0 18px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='10'%3E%3Cpath d='M1.5 1.5h10L6.5 8.5z' fill='%236fd4f7' stroke='%232a6cb4' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") right 15px center / 13px 10px no-repeat, linear-gradient(#fff, #fffffff0 42%, #e6eaf1 50%, #e2e7ef); }
 #options option { background: #fff; color: #333; }
 #options input { appearance: none; margin: 0; cursor: pointer; }
