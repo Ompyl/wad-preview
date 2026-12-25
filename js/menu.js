@@ -81,6 +81,7 @@ class Menu {
     if (this.channels.length > 1) this.arrows({ x: 0, y: 0, sx: 1, sy: 1, alpha }, true, true, false);
   }
   get txt() { return W.menuText(this.lang); }
+  get cells() { return { x: -192, y: 145, dx: 128, dy: 96, k: 1 }; } // centre of the first channel, distances, size
   get buttons() { return this.wide ? [100, 87] : [126, 119]; } // centre and half width
   draw() {
     const R = this.R, t = this.t ?? 0; if (this.mode === 'grid') { R.begin([206, 208, 216]); this.drawGrid(); return; }
@@ -99,10 +100,10 @@ class Menu {
   }
   // ----- input -----
   hit(x, y) { // canvas fraction 0..1 to layout units
-    const lx = x * 608 - 304, ly = 228 - y * 456, k = this.wide ? 608 / 832 : 1;
+    const lx = x * 608 - 304, ly = 228 - y * 456, C = this.cells, k = this.wide ? 608 / 832 : 1;
     if (this.mode === 'banner') { for (const [n, s] of [['a', -1], ['b', 1]]) if (Math.abs(lx - s * this.buttons[0]) < this.buttons[1] && Math.abs(ly + 160) < 36) return { btn: n }; if (this.channels.length > 1 && Math.abs(ly - 53) < 40 && Math.abs(lx) > 304 - 60) return { arrow: Math.sign(lx) }; return {}; }
     if (this.mode !== 'grid') return {}; if (Math.abs(ly - 53) < 36 && Math.abs(lx) > 304 - 42 * k - 14 && (lx < 0 ? this.page > 0 : this.page < this.pages - 1)) return { arrow: Math.sign(lx) };
-    for (const [i, m] of Object.entries(this.place ?? {})) if (Math.abs(lx - m[4]) < 62 && Math.abs(ly - m[5]) < 46 && this.channels[i]) return { cell: +i }; return {};
+    for (const [i, m] of Object.entries(this.place ?? {})) if (Math.abs(lx - m[4]) < 62 * C.k && Math.abs(ly - m[5]) < 46 * C.k && this.channels[i]) return { cell: +i }; return {};
   }
   move(x, y) { const h = x === null ? {} : this.hit(x, y), c = h.cell ?? -1; if (c !== this.hover) { this.hover = c; if (c >= 0) this.focus.set(c, 0); } this.btn = h.btn ?? 0; this.arw = h.arrow ? h.arrow > 0 ? 'ArwR' : 'ArwL' : null; return h; }
   click(x, y) { const h = this.move(x, y); if (h.cell !== undefined) this.open(h.cell); else if (h.arrow) this.mode === 'grid' ? this.turn(h.arrow) : this.next(h.arrow); else if (h.btn === 'a') this.close(); else if (h.btn === 'b') this.on.start?.(this.current); return h; }
@@ -110,7 +111,7 @@ class Menu {
   load(c) { this.R.free(this.cb ?? { tex: new Map() }); this.current = c; this.cb = null; try { this.cb = new W.Scene(c.banner.parts.banner.files, 'banner', W.fonts); this.cb.setLanguage(this.lang); } catch (e) { c.bannerError = e.message; } this.bt = 0; this.btn = 0; this.bf = { a: 0, b: 0 }; }
   open(i) { const c = this.channels[i]; if (!c || this.mode !== 'grid' || this.scroll) return; if (Math.floor(i / 12) !== this.page) { this.page = Math.floor(i / 12); this.place = null; } if (!this.place?.[i]) this.draw(); this.from = this.place?.[i]; this.index = i; this.load(c); this.mode = 'open'; this.t = 0; this.focus.clear(); this.hover = -1; this.on.open?.(c); }
   next(dir) { const n = this.channels.length; this.index = (this.index + dir + n) % n; this.page = Math.floor(this.index / 12); this.load(this.channels[this.index]); this.mode = 'banner'; this.on.open?.(this.current); this.on.banner?.(this.current); this.from = null; }
-  close() { if (this.mode !== 'banner') return; this.place = null; this.mode = 'close'; this.t = 0; if (!this.from) { const i = this.index % 12; this.from = [1, 0, 0, 1, -192 + 128 * (i % 4), 145 - 96 * Math.floor(i / 4)]; } this.on.close?.(); }
+  close() { if (this.mode !== 'banner') return; this.place = null; this.mode = 'close'; this.t = 0; if (!this.from) { const i = this.index % 12, C = this.cells; this.from = [1, 0, 0, 1, C.x + C.dx * (i % 4), C.y - C.dy * Math.floor(i / 4)]; } this.on.close?.(); }
 }
 W.Menu = Menu;
 })();

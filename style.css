@@ -19,7 +19,7 @@ button { cursor: pointer; } button:hover { border-color: var(--ink); }
 /* The options sit on the lower part of the Wii Menu, which goes on to the end of the window. They look like the menu's own buttons. */
 #bar { flex: 1 0 auto; margin-top: -2px; /* no gap when sizes are rounded */ display: grid; place-items: center; background: #ced0d8; color-scheme: light; transition: background .35s; font: 16px/1.2 Arial, Helvetica, "Liberation Sans", sans-serif; }
 #options { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 22px; padding: 14px 18px 20px; }
-#options label { display: inline-flex; align-items: center; gap: 9px; color: #54565d; transition: color .35s; } #options label[hidden] { display: none; }
+#options label { display: inline-flex; align-items: center; gap: 9px; color: #54565d; transition: color .35s; } #options label[hidden] { display: none; } #options div { display: flex; gap: 22px; }
 .dark #bar { background: #000; } .dark #options label { color: #b9bbc2; }
 #options button, #options select { height: 42px; padding: 0 22px; font: inherit; color: #333; border: 2px solid #4fbce6; border-radius: 21px; background: linear-gradient(#fff, #fffffff0 42%, #e6eaf1 50%, #e2e7ef); box-shadow: inset -2px -3px 7px #8397b670, 0 1px 3px #0002; cursor: pointer; transition: scale .12s, box-shadow .12s; }
 #options button:hover, #options select:hover { scale: 1.06; box-shadow: inset -2px -3px 7px #8397b670, 0 0 9px #35c3f5; }

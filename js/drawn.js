@@ -22,6 +22,9 @@ class DrawnMenu extends W.Menu {
   get wide() { return this._w; }
   setLang(l) { super.setLang(l); this.wipe(); }
   get vw() { return this._w ? 832 : 608; } // picture size in square units: vw x 456
+  // Larger channels than on the console (13/12) and a lower wave, because the options continue the picture below
+  get cells() { return { x: -208, y: 160, dx: 416 / 3, dy: 104, k: 13 / 12 }; }
+  cellPic(key, w, h, paint) { const k = this.cells.k; return this.pic(key, w * k, h * k, g => { g.scale(k, k); paint(g, w, h); }); }
   wipe() { for (const c of this.art.values()) this.R.drop(c); this.art.clear(); }
   // Paints a picture once per size and keeps it
   pic(key, w, h, paint) {
@@ -34,25 +37,25 @@ class DrawnMenu extends W.Menu {
 
   drawGrid(cam) {
     const o = cam ?? NONE, cw = 128 * this.vw / 608; this.put(this.pic('wall', this.vw, 456, (g, w, h) => wall(g, 0, w, h)), 0, 0, o);
-    const shift = this.scroll ? -512 * this.scroll.dir * ease(this.scroll.t / 20) : 0, hole = (g, w, h) => tube(g, 6.3, 5.4, w - 12.6, h - 11, 12.5, 3.6, 3); this.place = {};
-    const cover = this.pic('cover', cw, 96, (g, w, h) => { wall(g, 1, w, h); g.globalCompositeOperation = 'destination-out'; g.beginPath(); hole(g, w, h); g.fill(); g.globalCompositeOperation = 'source-over'; g.beginPath(); hole(g, w, h); g.strokeStyle = '#b5b5b6'; g.lineWidth = 1.9; g.stroke(); });
+    const G = this.cells, wide = 4 * G.dx, shift = this.scroll ? -wide * this.scroll.dir * ease(this.scroll.t / 20) : 0, hole = (g, w, h) => tube(g, 6.3, 5.4, w - 12.6, h - 11, 12.5, 3.6, 3); this.place = {};
+    const cover = this.cellPic('cover', cw, 96, (g, w, h) => { g.save(); g.scale(1 / G.k, 1 / G.k); wall(g, 0, w * G.k, h * G.k); g.restore(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); hole(g, w, h); g.fill(); g.globalCompositeOperation = 'source-over'; g.beginPath(); hole(g, w, h); g.strokeStyle = '#b5b5b6'; g.lineWidth = 1.9; g.stroke(); });
     for (let d = -1; d < 2; d++) for (let n = 0; n < 12; n++) {
-      const x = -192 + 128 * (n % 4) + 512 * d + shift, y = 145 - 96 * Math.floor(n / 4), i = (this.page + d) * 12 + n, m = [o.sx, 0, 0, o.sy, o.x + x * o.sx, o.y + y * o.sy]; if (this.page + d < 0 || this.page + d >= this.pages || Math.abs(m[4]) - 64 * o.sx > 304 || Math.abs(m[5]) - 48 * o.sy > 228) continue;
+      const x = G.x + G.dx * (n % 4) + wide * d + shift, y = G.y - G.dy * Math.floor(n / 4), i = (this.page + d) * 12 + n, m = [o.sx, 0, 0, o.sy, o.x + x * o.sx, o.y + y * o.sy]; if (this.page + d < 0 || this.page + d >= this.pages || Math.abs(m[4]) - G.dx / 2 * o.sx > 304 || Math.abs(m[5]) - G.dy / 2 * o.sy > 228) continue;
       if (!d) this.place[i] = m; const c = this.channels[i];
-      if (c?.icon) { this.scissor(m, 125, 93); try { c.icon.seek(this.frame - c.t0); this.R.draw(c.icon, { x: m[4], y: m[5], sx: m[0], sy: m[3] }); } catch (e) { c.icon = null; c.iconError = e.message; } this.R.clip(); } if (!c?.icon) this.put(this.snow((this.frame >> 2) + i * 5, cw), x, y, o);
+      if (c?.icon) { this.scissor(m, 125 * G.k, 93 * G.k); try { c.icon.seek(this.frame - c.t0); this.R.draw(c.icon, { x: m[4], y: m[5], sx: m[0] * G.k, sy: m[3] * G.k }); } catch (e) { c.icon = null; c.iconError = e.message; } this.R.clip(); } if (!c?.icon) this.put(this.snow((this.frame >> 2) + i * 5, cw), x, y, o);
       this.put(cover, x, y, o);
     }
     this.put(this.pic('shade', this.vw, 456, (g, w, h) => { g.fillStyle = fade(g, 0, 0, w, 0, '#0000000d', '#0000', '#0000000d'); g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-in'; g.fillStyle = fade(g, 0, 0, 0, h, '#000', [.35, '#000'], [.72, '#0000'], '#0000'); g.fillRect(0, 0, w, h); }), 0, 0, o);
     this.bottom(o, shift); this.arrows(o, this.page > 0, this.page < this.pages - 1); if (cam) return;
     for (const [i, t] of this.focus) {
       const m = this.place[i]; if (!m) continue; const a = i === this.hover ? Math.min(1, t / 5) : 1 - Math.min(1, t / 10);
-      this.put(this.pic('focus', cw + 8, 104, (g, w, h) => { g.translate(4, 4); g.beginPath(); tube(g, 6.9, 6, w - 21.8, h - 20.2, 12.5, 3.6, 3); g.strokeStyle = '#4cc4ecb8'; this.shadow(g, '#4cc4ec90', 2); g.lineWidth = 5.6; g.stroke(); }), m[4], m[5], NONE, a);
+      this.put(this.cellPic('focus', cw + 8, 104, (g, w, h) => { g.translate(4, 4); g.beginPath(); tube(g, 6.9, 6, w - 21.8, h - 20.2, 12.5, 3.6, 3); g.strokeStyle = '#4cc4ecb8'; this.shadow(g, '#4cc4ec90', 2); g.lineWidth = 5.6; g.stroke(); }), m[4], m[5], NONE, a);
     }
     if (this.hover >= 0 && this.place[this.hover] && !this.scroll) this.drawBalloon(this.hover);
   }
   // Television snow: fine noise in horizontal lines, lighter towards the bottom
   snow(step, cw) {
-    const k = (step % 8 + 8) % 8; return this.pic('snow' + k, cw, 96, (g, w, h) => {
+    const k = (step % 8 + 8) % 8; return this.cellPic('snow' + k, cw, 96, (g, w, h) => {
       const cols = Math.round(w), rows = 96, t = document.createElement('canvas'), q = t.getContext('2d'), I = q.createImageData(t.width = cols, t.height = rows); let band = 0;
       for (let y = 0; y < rows; y++) { band = band * .8 + (Math.random() - .5) * 5; const base = 202 + 19 * y / rows + (y < 9 ? 12 : 0) + band + (y & 1 ? 3 : -3); for (let x = 0; x < cols; x++) { const p = 4 * (y * cols + x), v = base + (Math.random() - .5) * 15; I.data[p] = I.data[p + 1] = I.data[p + 2] = v; I.data[p + 3] = 255; } }
       q.putImageData(I, 0, 0); g.drawImage(t, 0, 0, w, h); g.save(); g.translate(w / 2, h / 2 + 8.5); g.scale(1.22, 1); text(g, 'Wii', 0, 0, 23.5, '#0000000f', { bold: 700 }); g.restore();
@@ -60,13 +63,14 @@ class DrawnMenu extends W.Menu {
   }
   // The wave belongs to the page and moves along with it, the buttons stay
   bottom(o, shift) {
-    const tw = 512 * this.vw / 608, r = this.vw / 832, wave = this.pic('wave', tw + 2, 456, (g, w, h) => {
-      const c = w / 2, edge = () => { g.moveTo(-90, 331); g.lineTo(c - 288 * r, 331); g.bezierCurveTo(c - 216 * r, 331, c - 211 * r, 380, c - 121 * r, 380); g.lineTo(c + 121 * r, 380); g.bezierCurveTo(c + 211 * r, 380, c + 216 * r, 331, c + 288 * r, 331); g.lineTo(w + 90, 331); };
+    const tile = 4 * this.cells.dx, tw = tile * this.vw / 608, r = this.vw / 832, wave = this.pic('wave', tw + 2, 456, (g, w, h) => {
+      g.translate(0, 16); const c = w / 2, edge = () => { g.moveTo(-90, 331); g.lineTo(c - 288 * r, 331); g.bezierCurveTo(c - 216 * r, 331, c - 211 * r, 380, c - 121 * r, 380); g.lineTo(c + 121 * r, 380); g.bezierCurveTo(c + 211 * r, 380, c + 216 * r, 331, c + 288 * r, 331); g.lineTo(w + 90, 331); };
       g.save(); g.beginPath(); edge(); g.lineTo(w + 90, h + 9); g.lineTo(-90, h + 9); g.closePath(); g.fillStyle = '#ced0d8'; g.fill(); g.clip();
       g.beginPath(); edge(); g.lineTo(w + 90, 200); g.lineTo(-90, 200); g.closePath(); this.shadow(g, '#74767f', 34); g.fillStyle = '#74767f'; g.fill(); g.restore(); g.beginPath(); edge(); g.strokeStyle = BLUE; g.lineWidth = 2.1; g.stroke();
     });
-    for (const d of [-1, 0, 1]) this.put(wave, shift + 512 * d, 0, o);
+    for (const d of [-1, 0, 1]) this.put(wave, shift + tile * d, 0, o);
     this.put(this.pic('buttons', this.vw, 456, (g, w) => {
+      g.translate(0, 14);
       for (const s of [0, 1]) {
         const x = 76 * r, y = s ? 384.5 : 384, R = s ? 38.2 : 36.6, end = 53 + 76 * r; g.save(); if (s) { g.translate(w, 0); g.scale(-1, 1); }
         // Recess: a darker rim below, then the pill itself with a light edge
@@ -81,9 +85,9 @@ class DrawnMenu extends W.Menu {
       }
     }), 0, 0, o);
     const now = new Date(), T = String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0'), dots = now.getSeconds() & 1;
-    this.put(this.pic('clock' + T + dots, 124, 40, g => { g.fillStyle = '#9b9b9b'; [...T].forEach((c, i) => digit(g, c, [3.5, 29.5, 72, 98][i], 3)); if (dots) for (const y of [13.2, 27.2]) { g.beginPath(); g.arc(62, y, 2.8, 0, 7); g.fill(); } }), 0, -122, o);
+    this.put(this.pic('clock' + T + dots, 124, 40, g => { g.fillStyle = '#9b9b9b'; [...T].forEach((c, i) => digit(g, c, [3.5, 29.5, 72, 98][i], 3)); if (dots) for (const y of [13.2, 27.2]) { g.beginPath(); g.arc(62, y, 2.8, 0, 7); g.fill(); } }), 0, -138, o);
     const date = now.toLocaleDateString(W.menuText(this.lang)[2], { weekday: 'short', day: 'numeric', month: 'numeric' }).replace('.,', '').replace(',', '');
-    this.put(this.pic('date' + date, 260, 40, g => text(g, date, 130, 29.5, 27.5, '#838383', { gap: 1.1 })), 0, -176, o);
+    this.put(this.pic('date' + date, 260, 40, g => text(g, date, 130, 29.5, 27.5, '#838383', { gap: 1.1 })), 0, -192, o);
   }
   arrows(o, left, right) {
     const c = this.pic('arrow', 34, 52, g => { g.beginPath(); g.moveTo(6, 5.5); g.quadraticCurveTo(12.5, 26, 6, 46.5); g.lineTo(27.5, 26); g.closePath(); g.lineJoin = 'round'; g.strokeStyle = '#2a6cb4'; g.lineWidth = 2.6; g.stroke(); g.fillStyle = fade(g, 0, 6, 0, 46, '#d6f7ff', '#8fe6ff', '#6fd4f7'); g.fill(); });
@@ -94,7 +98,7 @@ class DrawnMenu extends W.Menu {
   drawBalloon(i) {
     const c = this.channels[i], t = Math.min(1, ((this.focus.get(i) ?? 0) - 18) / 6); if (!c || t <= 0) return; const name = W.title(c, this.lang), m = this.place[i]; this.ruler ??= document.createElement('canvas').getContext('2d'); this.ruler.font = `400 25px ${FONT}`;
     const w = Math.min(560, this.ruler.measureText(name).width + .3 * name.length + 33), lim = 296 - w * 304 / this.vw;
-    this.put(this.pic('name' + name, w + 16, 56, g => { g.beginPath(); g.roundRect(8, 8, w, 40, 20); g.save(); this.shadow(g, '#0008', 5, 1, 2); g.fillStyle = '#fff'; g.fill(); g.restore(); g.strokeStyle = '#c9cacc'; g.lineWidth = 1; g.stroke(); text(g, name, 8 + w / 2, 37, 25, '#5a5a5a', { gap: .3, max: w - 26 }); }), Math.max(-lim, Math.min(lim, m[4])), m[5] - 62, NONE, t);
+    this.put(this.pic('name' + name, w + 16, 56, g => { g.beginPath(); g.roundRect(8, 8, w, 40, 20); g.save(); this.shadow(g, '#0008', 5, 1, 2); g.fillStyle = '#fff'; g.fill(); g.restore(); g.strokeStyle = '#c9cacc'; g.lineWidth = 1; g.stroke(); text(g, name, 8 + w / 2, 37, 25, '#5a5a5a', { gap: .3, max: w - 26 }); }), Math.max(-lim, Math.min(lim, m[4])), m[5] - 66, NONE, t);
   }
   drawBanner(alpha) {
     const c = this.current; if (this.cb) try { this.cb.seek(this.bt); this.R.draw(this.cb, { alpha }); } catch (e) { c.bannerError = e.message; this.cb = null; }

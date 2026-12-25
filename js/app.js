@@ -130,7 +130,7 @@ function size() { // the picture on top, below it the options down to the end of
 { const o = new ResizeObserver(size); o.observe(page); o.observe($('options')); } size();
 function badges() {
   const on = menu.mode === 'grid' && !menu.scroll && menu.place; let h = '';
-  if (on) for (const [i, m] of Object.entries(menu.place)) { const c = menu.channels[i]; if (c && c.level !== 'ok') h += `<i class="${c.level}" style="left:${((m[4] + 58 + 304) / 608 * 100).toFixed(2)}%;top:${((228 - m[5] - 43) / 456 * 100).toFixed(2)}%">!</i>`; } if (badges.h !== h) marks.innerHTML = badges.h = h;
+  if (on) for (const [i, m] of Object.entries(menu.place)) { const c = menu.channels[i]; if (c && c.level !== 'ok') h += `<i class="${c.level}" style="left:${((m[4] + 58 * menu.cells.k + 304) / 608 * 100).toFixed(2)}%;top:${((228 - m[5] - 43 * menu.cells.k) / 456 * 100).toFixed(2)}%">!</i>`; } if (badges.h !== h) marks.innerHTML = badges.h = h;
 }
 let t0 = 0, acc = 0;
 function loop(t) {
