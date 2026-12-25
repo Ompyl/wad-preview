@@ -1,5 +1,6 @@
 // German texts, {0} {1} ... stand for the values in the English text
 Object.assign(globalThis.W.de, {
+ "Menu music": "Menümusik",
  "Unknown compression 0x{0}": "Unbekannte Kompression 0x{0}",
  "Implausible unpacked size": "Entpackte Größe unglaubwürdig",
  "Compressed data ends too early": "Komprimierte Daten enden zu früh",

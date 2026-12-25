@@ -5,6 +5,7 @@ W.fonts = {};
 W.loadLocal = () => { // fonts and menu archives from local/wii.js
   W.menuFiles = {};
   for (const [k, v] of Object.entries(W.local.files)) if (k.endsWith('.brfna')) { let f; Object.defineProperty(W.fonts, k, { get: () => f ??= W.font(bytes(v)), enumerable: true }); } else W.menuFiles[k] = W.u8(bytes(v));
+  const m = W.local.music; if (m) W.menuMusic = { start: m.start, seq: bytes(m.seq), bank: bytes(m.bank), waves: bytes(m.waves) };
   // The menu's layouts ask for this name but get the system font (same 32 x 38 cell)
   Object.defineProperty(W.fonts, 'revoipl_rodinntlgpro_db_32_i4.brfnt', { get: () => W.fonts['wbf1.brfna'] });
 };

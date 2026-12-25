@@ -300,6 +300,7 @@ function dspDecode(d, start, samples, coef, h1, h2) {
   }
   return out;
 }
+W.dspDecode = dspDecode;
 W.sound = b => {
   if (b[0] === 0x4c && b[1] === 0x5a) b = W.lz77(b);
   const r = new Reader(b), k = r.str(0, 4);

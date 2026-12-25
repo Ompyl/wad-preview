@@ -13,6 +13,7 @@ canvas { display: block; }
 #say:empty { display: none; }
 #bar { padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 label { display: inline-flex; align-items: center; gap: 6px; color: var(--soft); }
+label[hidden] { display: none; }
 button, select { font: inherit; color: var(--ink); background: var(--field); border: 1px solid #4a4d52; border-radius: 3px; padding: 5px 12px; }
 select { padding: 4px 6px; }
 button { cursor: pointer; } button:hover { border-color: var(--ink); }

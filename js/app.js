@@ -4,7 +4,7 @@ const W = globalThis.W, $ = id => document.getElementById(id), esc = s => String
 const tv = $('tv'), side = $('side'), screen = $('screen'), marks = $('marks'), items = []; let menu = null, shown = null, busy = '', sayT = 0;
 const home = ['127.0.0.1', 'localhost', ''].includes(location.hostname), t = W.t;
 const store = { get: (k, d) => { try { return localStorage.getItem('wad.' + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('wad.' + k, v); } catch { /* private window */ } } };
-for (const [k, d] of [['region', 'EU'], ['lang', home ? 'GER' : 'ENG'], ['aspect', 'wide'], ['vol', '60']]) $(k).value = store.get(k, d);
+for (const [k, d] of [['region', 'EU'], ['lang', home ? 'GER' : 'ENG'], ['aspect', 'wide'], ['vol', '60']]) $(k).value = store.get(k, d); $('music').checked = store.get('music', '1') === '1';
 // The page speaks German when the console does, otherwise English
 const speak = () => { W.ui = $('lang').value === 'GER' ? 'de' : 'en'; document.documentElement.lang = W.ui; document.title = t`WAD Preview`; for (const e of document.querySelectorAll('[data-t]')) { e.dataset.t ||= e.textContent.trim(); e.textContent = W.say(e.dataset.t); } }; speak();
 const set = () => ({ region: $('region').value, lang: $('lang').value });
@@ -19,12 +19,31 @@ menu.wide = $('aspect').value === 'wide'; menu.setLang($('lang').value);
 // ---------- sound ----------
 let ctx = null, gain = null, src = null;
 function play(c) {
-  stop(); const s = c.sound; if (!s?.channels?.[0]?.length) return; ctx ??= new AudioContext(); ctx.resume(); if (!gain) { gain = ctx.createGain(); gain.connect(ctx.destination); } volume();
-  const n = Math.max(1, Math.min(s.samples, s.channels[0].length)), b = ctx.createBuffer(s.channels.length, n, Math.max(3000, Math.min(768000, s.rate))); s.channels.forEach((d, i) => b.copyToChannel(d.subarray(0, n), i));
-  const fade = ctx.createGain(), node = ctx.createBufferSource(); node.buffer = b; node.loop = s.loop; if (s.loop) { node.loopStart = s.loopStart / s.rate; node.loopEnd = n / s.rate; } node.connect(fade).connect(gain); node.start(); src = { node, fade };
+  stop(); const s = c.sound; if (!s?.channels?.[0]?.length) return; audio();
+  const n = Math.max(1, Math.min(s.samples, s.channels[0].length)), b = buffer(s, n), fade = ctx.createGain(), node = ctx.createBufferSource(); node.buffer = b; node.loop = s.loop; if (s.loop) { node.loopStart = s.loopStart / s.rate; node.loopEnd = n / s.rate; } node.connect(fade).connect(gain); node.start(); src = { node, fade };
 }
 function stop() { if (!src) return; const { node, fade } = src; src = null; fade.gain.setTargetAtTime(0, ctx.currentTime, .06); node.stop(ctx.currentTime + .4); }
 function volume() { if (gain) gain.gain.value = ($('vol').value / 100) ** 2; }
+
+function audio() { ctx ??= new AudioContext(); ctx.resume(); if (!gain) { gain = ctx.createGain(); gain.connect(ctx.destination); } volume(); }
+function buffer(s, n = s.samples) { const b = ctx.createBuffer(s.channels.length, n, Math.max(3000, Math.min(768000, s.rate))); s.channels.forEach((d, i) => b.copyToChannel(d.subarray(0, n), i)); return b; }
+
+// ---------- menu music ----------
+// Plays while the channels are shown, makes room for a banner and goes on afterwards. Browsers allow sound only after the first click.
+let song = null, tune = null, spot = 0;
+async function load() {
+  if (W.menuMusic) { const s = await W.renderSeq(W.menuMusic, 32000, () => new Promise(r => setTimeout(r))); song = { buffer: buffer(s), from: s.loopStart / s.rate, level: .8 }; return; }
+  const r = await fetch(W.musicUrl); if (!r.ok) throw new Error(`${W.musicUrl}: ${r.status}`); song = { buffer: await ctx.decodeAudioData(await r.arrayBuffer()), from: 0, level: .5 };
+}
+const hasMusic = !!(W.menuMusic || W.musicUrl); $('music').parentElement.hidden = !hasMusic;
+function music() {
+  if (!ctx || !hasMusic) return; const want = $('music').checked && !document.hidden && (menu.mode === 'grid' || menu.mode === 'close');
+  if (want && !song) { if (song === null) { song = false; load().then(music, e => console.error('menu music', e)); } return; }
+  if (want && !tune) { const fade = ctx.createGain(), node = ctx.createBufferSource(), now = ctx.currentTime; node.buffer = song.buffer; node.loop = true; node.loopStart = song.from; node.loopEnd = song.buffer.duration; fade.gain.value = 0; fade.gain.setTargetAtTime(song.level, now, .25); node.connect(fade).connect(gain); node.start(0, spot); tune = { node, fade, at: now - spot }; }
+  else if (!want && tune) { const { node, fade, at } = tune, now = ctx.currentTime, end = song.buffer.duration; tune = null; spot = now - at; if (spot >= end) spot = song.from + (spot - song.from) % (end - song.from); fade.gain.setTargetAtTime(0, now, .12); node.stop(now + .8); }
+}
+for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { audio(); music(); }, { once: true });
+document.addEventListener('visibilitychange', music); $('music').onchange = () => { store.set('music', $('music').checked ? '1' : '0'); music(); };
 
 // ---------- loading ----------
 const lower = n => n.toLowerCase();
@@ -94,7 +113,7 @@ function badges() {
 let t0 = 0, acc = 0;
 function loop(t) {
   requestAnimationFrame(loop); acc = Math.min(6, acc + (t - t0) * .06); t0 = t; const n = Math.floor(acc + .02); if (!n) return; acc -= n; menu.tick(n);
-  if (last) menu.move(...last); menu.draw(); badges();
+  if (last) menu.move(...last); menu.draw(); badges(); music();
 }
 requestAnimationFrame(loop);
 if (!W.local) tv.style.cursor = 'url(pointer.png) 47 43, pointer'; else try { // the console's own pointer
