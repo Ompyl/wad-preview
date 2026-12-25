@@ -44,6 +44,7 @@ class DrawnMenu extends W.Menu {
   put(c, x, y, o = NONE, alpha = 1, zoom = 1) { const w = c.unit[0] * 608 / this.vw * o.sx * zoom, h = c.unit[1] * o.sy * zoom, X = o.x + x * o.sx, Y = o.y + y * o.sy; if (alpha > 0 && Math.abs(X) - w / 2 < 304 && Y - h / 2 < 228 && Y + h / 2 > -228 - this.extra) this.R.picture(c, X - w / 2, Y + h / 2, w, h, alpha); }
   shadow(g, color, blur, x = 0, y = 0) { g.shadowColor = color; g.shadowBlur = blur * this.scale; g.shadowOffsetX = x * this.scale; g.shadowOffsetY = y * this.scale; }
 
+  wallPic() { return this.art.get('wall'); }
   drawGrid(cam) {
     const o = cam ?? NONE, cw = 128 * this.vw / 608, E = this.extra; this.put(this.pic('wall', this.vw, 456 + E, (g, w, h) => wall(g, 0, w, h)), 0, -E / 2, o);
     const G = this.cells, wide = 4 * G.dx, shift = this.scroll ? -wide * this.scroll.dir * ease(this.scroll.t / 20) : 0, hole = (g, w, h) => { const k = w / (128 * 832 / 608); g.save(); g.translate(w / 2, h / 2); g.scale(k, 1); cell(g, 0, 0); g.restore(); }; this.place = {};

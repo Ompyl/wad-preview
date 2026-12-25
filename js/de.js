@@ -210,5 +210,16 @@ Object.assign(globalThis.W.de, {
  "Spanish": "Spanisch",
  "Italian": "Italienisch",
  "Dutch": "Niederländisch",
- "Japanese": "Japanisch"
+ "Japanese": "Japanisch",
+ "Preview only. On the Wii, {0} would now start {1}.": "Nur eine Vorschau. Auf der Wii würde {0} jetzt {1} starten.",
+ "Preview only. On the Wii, {0} would now open.": "Nur eine Vorschau. Auf der Wii würde sich jetzt {0} öffnen.",
+ "Start launches": "Starten öffnet",
+ "Game": "Spiel",
+ "Channel": "Kanal",
+ "Loader": "Loader",
+ "none set": "keines festgelegt",
+ "The loader opens with its game list.": "Der Loader öffnet sich mit seiner Spieleliste.",
+ "is included in the WAD": "ist in der WAD enthalten",
+ "must be on the SD card or USB drive: {0}": "muss auf der SD-Karte oder dem USB-Laufwerk sein: {0}",
+ "must be on the SD card or USB drive": "muss auf der SD-Karte oder dem USB-Laufwerk sein"
 });

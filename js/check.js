@@ -91,7 +91,11 @@ W.check = (O, set = { region: 'EU', lang: 'GER' }, all = []) => {
     }
     O.blocks = Math.ceil((O.contents.reduce((s, c) => s + (c.shared ? 0 : (c.size + 0x3fff & ~0x3fff)), 0) + 0x4000) / 0x20000); if (!sys && O.blocks > 1000) add('note', t`Needs a lot of space`, t`About ${num(O.blocks)} blocks. An empty Wii has roughly 2,200.`);
     // The decrypted contents may be dropped after the first check, so keep what was found
-    if (!O.paths) { const paths = new Set(); for (const c of O.contents) if (c.data && c.index && !sys && c.size < 8 << 20) { let s = ''; for (let i = 0; i < c.data.length; i += 32768) s += String.fromCharCode(...c.data.subarray(i, i + 32768)); for (const m of s.matchAll(/(?:sd|usb\d?|fat):\/[\w .\/\-]{3,90}\.(?:dol|elf)/gi)) paths.add(m[0]); } O.paths = [...paths].slice(0, 12); }
+    if (!O.paths) {
+      const paths = new Set(); O.launch = null;
+      for (const c of O.contents) if (c.data && c.index && !sys && c.size < 8 << 20) { const s = W.latin(c.data); for (const p of W.programPaths(s)) paths.add(p); O.launch ??= W.launch(s, O.code); }
+      O.paths = [...paths].slice(0, 12);
+    }
   }
   if (B) {
     for (const e of B.errors) add('brick', t`Banner is damaged`, t`${e}. The Wii Menu reads this data on every start.`);

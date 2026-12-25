@@ -4,7 +4,7 @@ const W = globalThis.W, $ = id => document.getElementById(id), esc = s => String
 const tv = $('tv'), side = $('side'), screen = $('screen'), marks = $('marks'), items = []; let menu = null, shown = null, busy = '', sayT = 0;
 const home = ['127.0.0.1', 'localhost', ''].includes(location.hostname), t = W.t;
 const store = { get: (k, d) => { try { return localStorage.getItem('wad.' + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('wad.' + k, v); } catch { /* private window */ } } };
-for (const [k, d] of [['region', 'EU'], ['lang', home ? 'GER' : 'ENG'], ['aspect', 'wide'], ['vol', '60']]) $(k).value = store.get(k, d); $('music').checked = store.get('music', '0') === '1';
+for (const [k, d] of [['region', 'EU'], ['lang', 'ENG'], ['aspect', 'wide'], ['vol', '60']]) $(k).value = store.get(k, d); $('music').checked = store.get('music', '0') === '1';
 // The page speaks German when the console does, otherwise English
 const speak = () => { W.ui = $('lang').value === 'GER' ? 'de' : 'en'; document.documentElement.lang = W.ui; document.title = t`WAD Preview`; for (const e of document.querySelectorAll('[data-t]')) { e.dataset.t ||= e.textContent.trim(); e.textContent = W.say(e.dataset.t); } }; speak();
 const set = () => ({ region: $('region').value, lang: $('lang').value });
@@ -12,7 +12,7 @@ const say = (t, ms = 4000) => { $('say').textContent = t; clearTimeout(sayT); if
 
 // On the own computer the menu can use the console's files if they were set up; ?menu=drawn skips them
 if (home && new URLSearchParams(location.search).get('menu') !== 'drawn') await new Promise(r => { const s = document.createElement('script'); s.src = 'local/wii.js'; s.onload = s.onerror = r; document.head.append(s); });
-const on = { banner: play, close: () => { stop(); show(null); }, open: c => { stop(); show(c); }, start: c => say(c.paths?.length ? t`Preview only. On the Wii the channel starts here; its program points to: ${c.paths[0]}` : t`Preview only. On the Wii the channel starts here.`) };
+const on = { banner: play, close: () => { stop(); show(null); }, open: c => { stop(); show(c); }, start: c => say(c.launch ? launchText(c) : c.paths?.length ? t`Preview only. On the Wii the channel starts here; its program points to: ${c.paths[0]}` : t`Preview only. On the Wii the channel starts here.`) };
 try { if (W.local) W.loadLocal(); menu = new (W.local ? W.Menu : W.DrawnMenu)(tv, on); } catch (e) { side.innerHTML = `<h1>${t`Display does not start`}</h1><p>${esc(e.message)}</p>`; throw e; }
 const shape = () => { menu.wide = $('aspect').value !== 'std'; $('aspect').textContent = menu.wide ? '16:9' : '4:3'; }; shape(); menu.setLang($('lang').value);
 
@@ -82,20 +82,29 @@ async function walk(e) { if (e.isFile) return [await new Promise((r, x) => e.fil
 
 // ---------- side panel ----------
 const WORD = () => ({ brick: t`Brick risk: do not install`, bad: t`Problems found`, ok: t`No problems found` }), SIG = () => ({ ok: t`Nintendo original`, fake: t`self-signed`, bad: t`invalid`, unknown: t`cannot be checked` });
+// The game's name is not stored next to its ID; the channel's own title fits if both IDs belong together
+const gameName = O => { const L = O.launch, id = L?.game ?? L?.title; return id && O.banner && O.code?.slice(1) === id.slice(1, 4) ? W.title(O, $('lang').value) : ''; };
+const launchText = O => { const L = O.launch, id = L.game ?? L.title; return id ? t`Preview only. On the Wii, ${L.loader} would now start ${gameName(O) || id}.` : t`Preview only. On the Wii, ${L.loader} would now open.`; };
+function starts(O) {
+  const L = O.launch; if (!L) return ''; const id = L.game ?? L.title, name = gameName(O), region = L.game && W.REGNAME[W.gameRegion(id)], folder = O.paths.find(p => /apps\//i.test(p))?.replace(/^.*?(?=apps\/)/i, '');
+  return `<div class="starts"><h2>${t`Start launches`}</h2><dl><dt>${L.title ? t`Channel` : t`Game`}</dt><dd>${id ? `<b>${esc(name || id)}</b>${name || region ? `<small>${esc([name && id, region].filter(Boolean).join(', '))}</small>` : ''}` : `<b>${t`none set`}</b><small>${t`The loader opens with its game list.`}</small>`}</dd><dt>${t`Loader`}</dt><dd><b>${esc(L.loader)}</b><small>${L.inside ? t`is included in the WAD` : folder ? t`must be on the SD card or USB drive: ${esc(folder)}` : t`must be on the SD card or USB drive`}</small></dd></dl></div>`;
+}
+const acts = h => { if (acts.h !== h) $('acts').innerHTML = acts.h = h; };
 function show(O) { shown = O; panel(); side.scrollTop = 0; }
 function panel() {
   if (shown) return detail(shown);
-  if (!items.length) { side.innerHTML = `<h1>${busy ? t`One moment` : t`No WADs yet`}</h1><p>${busy ? esc(busy) : t`Drop WAD files or a whole folder into this window.`}</p>${busy ? '' : `<p class="soft">${t`Everything stays in your browser, nothing is uploaded.`}</p>`}`; return; }
+  if (!items.length) { acts(''); side.innerHTML = `<div class="empty"><h1>${busy ? t`One moment` : t`No WADs yet`}</h1><p>${busy ? esc(busy) : t`Drop WAD files or a whole folder into this window.`}</p>${busy ? '' : `<p class="soft">${t`Everything stays in your browser, nothing is uploaded.`}</p>`}</div>`; return; }
   const n = l => items.filter(O => O.level === l).length, parts = [n('brick') && t`${n('brick')} with brick risk`, n('bad') && t`${n('bad')} with problems`].filter(Boolean), rank = { brick: 0, bad: 1, ok: 2 };
-  side.innerHTML = `<h1>${items.length === 1 ? t`1 file` : t`${items.length} files`}</h1><p class="soft">${esc(busy || (parts.length ? parts.join(', ') : t`No problems found`))}</p><ul class="rows">${items.map((O, i) => [O, i]).sort((a, b) => rank[a[0].level] - rank[b[0].level]).map(([O, i]) => `<li><button data-i="${i}"><s class="${O.level}"></s><span>${esc(O.banner ? W.title(O, $('lang').value) : O.file)}</span>${O.banner ? `<small>${esc(O.file)}</small>` : ''}${O.level !== 'ok' ? `<small class="${O.level}">${esc(O.checks[0].title)}</small>` : ''}</button></li>`).join('')}</ul><div class="acts" style="margin-top:16px"><button data-act="clear">${t`Clear list`}</button></div>`;
+  acts(`<button data-act="clear">${t`Clear list`}</button>`); side.innerHTML = `<h1>${items.length === 1 ? t`1 file` : t`${items.length} files`}</h1><p class="soft">${esc(busy || (parts.length ? parts.join(', ') : t`No problems found`))}</p><ul class="rows">${items.map((O, i) => [O, i]).sort((a, b) => rank[a[0].level] - rank[b[0].level]).map(([O, i]) => `<li><button data-i="${i}"><s class="${O.level}"></s><span>${esc(O.banner ? W.title(O, $('lang').value) : O.file)}</span>${O.banner ? `<small>${esc(O.file)}</small>` : ''}${O.launch?.game ?? O.launch?.title ? `<small>${esc(`${O.launch.game ?? O.launch.title} · ${O.launch.loader}`)}</small>` : ''}${O.level !== 'ok' ? `<small class="${O.level}">${esc(O.checks[0].title)}</small>` : ''}</button></li>`).join('')}</ul>`;
 }
 function detail(O) {
   const s = O.sound, b = O.banner, facts = O.kind !== 'wad' ? [[t`File`, O.file]] : [[t`File`, O.file], [t`ID`, O.code], [t`Region`, W.REGNAME[W.REG[O.region]] ?? O.region], ['IOS', O.ios || '–'], [t`Version`, O.version], [t`Space`, O.blocks === 1 ? t`1 block (${W.kb(O.size)})` : t`${W.num(O.blocks)} blocks (${W.kb(O.size)})`], [t`Signature`, SIG()[O.sigs.includes('bad') ? 'bad' : O.sigs.includes('unknown') ? 'unknown' : O.sigs.includes('fake') ? 'fake' : 'ok']]];
   if (b?.iconHeap) facts.push([t`Icon memory`, t`${W.num(b.iconHeap)} of ${W.num(W.ICON_HEAP)} bytes`]); if (s) facts.push([t`Sound`, `${(s.samples / s.rate).toLocaleString(W.locale(), { maximumFractionDigits: 1 })} s, ${s.channels.length > 1 ? 'Stereo' : 'Mono'}, ${s.loop ? t`loops` : t`plays once`}`]); const langs = b?.names ? Object.keys(b.names).length : 0; if (langs) facts.push([t`Names`, langs === 1 ? t`in 1 language` : t`in ${langs} languages`]);
   const view = [O.iconError && 'Icon: ' + O.iconError, O.bannerError && 'Banner: ' + O.bannerError].filter(Boolean);
-  side.innerHTML = `<div class="acts"><button data-act="back">${t`All files`}</button>${isChannel(O) && menu.current !== O ? `<button data-act="view">${t`View`}</button>` : ''}<button data-act="remove">${t`Remove`}</button></div><h1>${esc(b ? W.title(O, $('lang').value) : O.file)}</h1><div class="verdict ${O.level}">${WORD()[O.level]}</div>${O.checks.map(c => `<div class="check ${c.level}"><b>${esc(c.title)}</b><p>${esc(c.text)}</p></div>`).join('')}${view.length ? `<div class="check"><b>${t`Preview incomplete`}</b><p>${esc(view.join(' · '))}</p></div>` : ''}<h2>${t`Details`}</h2><dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${O.paths?.length ? `<h2>${t`Paths in the program`}</h2><p class="soft">${O.paths.map(esc).join('<br>')}</p>` : ''}<h2>${t`Good to know`}</h2><p class="soft">${t`Only the file is checked, not your console. Make a BootMii backup of the NAND before every installation.`}</p>`;
+  acts(`<button data-act="back">${t`All files`}</button>${isChannel(O) && menu.current !== O ? `<button data-act="view">${t`View`}</button>` : ''}<button data-act="remove">${t`Remove`}</button>`);
+  side.innerHTML = `<h1>${esc(b ? W.title(O, $('lang').value) : O.file)}</h1><div class="two"><div><div class="verdict ${O.level}">${WORD()[O.level]}</div>${starts(O)}${O.checks.map(c => `<div class="check ${c.level}"><b>${esc(c.title)}</b><p>${esc(c.text)}</p></div>`).join('')}${view.length ? `<div class="check"><b>${t`Preview incomplete`}</b><p>${esc(view.join(' · '))}</p></div>` : ''}</div><div class="more"><h2>${t`Details`}</h2><dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${O.paths?.length && !O.launch ? `<h2>${t`Paths in the program`}</h2><p class="soft">${O.paths.map(esc).join('<br>')}</p>` : ''}<h2>${t`Good to know`}</h2><p class="soft">${t`Only the file is checked, not your console. Make a BootMii backup of the NAND before every installation.`}</p></div></div>`;
 }
-side.addEventListener('click', e => {
+document.querySelector('aside').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const a = b.dataset.act;
   if (b.dataset.i !== undefined) { const O = items[b.dataset.i], k = menu.channels.indexOf(O); if (k >= 0 && menu.mode === 'grid') menu.open(k); if (menu.current !== O) show(O); }
   else if (a === 'back') { if (menu.mode === 'banner') menu.close(); else show(null); }
@@ -122,21 +131,31 @@ addEventListener('drop', async e => { e.preventDefault(); screen.classList.remov
 
 // ---------- main loop ----------
 const page = document.querySelector('main'), narrow = matchMedia('(max-width: 900px)');
-function size() { // the picture on top, below it the options down to the end of the window
-  const ar = (menu.wide ? 832 : 608) / (456 + menu.extra), bar = $('bar'), full = page.clientWidth; let w = full;
-  for (let i = 0; i < 4; i++) { bar.style.width = w + 'px'; const fit = narrow.matches ? full : Math.max(240, Math.min(w, (page.clientHeight - $('options').offsetHeight) * ar)); if (Math.abs(fit - w) < .5) break; w = fit; } // a narrower bar can need more lines
-  const h = Math.round(w / ar), d = Math.min(3, devicePixelRatio || 1); bar.style.width = tv.style.width = marks.style.width = w + 'px'; tv.style.height = marks.style.height = h + 'px';
-  const W2 = Math.round(w * d), H2 = Math.round(h * d); if (W2 && (tv.width !== W2 || tv.height !== H2)) { tv.width = W2; tv.height = H2; }
+const LIST = 410; // the list needs at least this much room; what the picture leaves over goes to it as well
+function size() { // the picture as large as the window allows, the list to its right, the options below
+  const H = 456 + menu.extra, ar = (menu.wide ? 832 : 608) / H, d = Math.min(3, devicePixelRatio || 1); let w = narrow.matches ? page.clientWidth : page.clientWidth - LIST;
+  for (let i = 0; i < 5; i++) { page.style.setProperty('--pic-w', w + 'px'); if (narrow.matches) break; const fit = Math.floor(Math.max(240, Math.min(w, (page.clientHeight - $('options').offsetHeight) * ar))); if (fit === w) break; w = fit; } // narrower options can need more lines
+  const h = Math.round(w / ar);
+  tv.style.width = marks.style.width = w + 'px'; tv.style.height = marks.style.height = h + 'px'; page.style.setProperty('--pic-h', h + 'px');
+  const W2 = Math.round(w * d), H2 = Math.round(h * d); if (W2 && (tv.width !== W2 || tv.height !== H2)) { tv.width = W2; tv.height = H2; } wall.old = true;
+}
+// Carries the wall, the blue line and the recess on behind the list, by stretching the picture's last column
+const back = $('wall');
+function wall() {
+  if (narrow.matches || menu.mode !== 'grid' || !menu.scroll && !wall.old) return; wall.old = !!menu.scroll;
+  const g = back.getContext('2d'), h = tv.height, y = Math.floor((324 + (menu.extra && 16 + menu.extra)) / (456 + menu.extra) * h); if (back.height !== h) { back.width = 8; back.height = h; }
+  const p = menu.wallPic?.(); if (p) g.drawImage(p, p.width - 1, 0, 1, p.height, 0, 0, 8, h); g.fillStyle = p ? '#0000000b' : '#e5e5e5'; g.fillRect(0, 0, 8, h); // channels may reach the edge up here
+  g.drawImage(tv, tv.width - 1, y, 1, h - y, 0, y, 8, h - y);
 }
 { const o = new ResizeObserver(size); o.observe(page); o.observe($('options')); } size();
 function badges() {
   const on = menu.mode === 'grid' && !menu.scroll && menu.place; let h = '';
-  if (on) for (const [i, m] of Object.entries(menu.place)) { const c = menu.channels[i]; if (c && c.level !== 'ok') h += `<i class="${c.level}" style="left:${((m[4] + 58 * menu.cells.k + 304) / 608 * 100).toFixed(2)}%;top:${((228 - m[5] - 43 * menu.cells.k) / (456 + menu.extra) * 100).toFixed(2)}%">!</i>`; } if (badges.h !== h) marks.innerHTML = badges.h = h;
+  if (on) for (const [i, m] of Object.entries(menu.place)) { const c = menu.channels[i]; if (c && c.level !== 'ok') h += `<i class="${c.level}" style="left:${((m[4] + 59 * menu.cells.k + 304) / 608 * 100).toFixed(2)}%;top:${((228 - m[5] - 41.5 * menu.cells.k) / (456 + menu.extra) * 100).toFixed(2)}%"></i>`; } if (badges.h !== h) marks.innerHTML = badges.h = h;
 }
 let t0 = 0, acc = 0;
 function loop(t) {
   requestAnimationFrame(loop); acc = Math.min(6, acc + (t - t0) * .06); t0 = t; const n = Math.floor(acc + .02); if (!n) return; acc -= n; menu.tick(n);
-  if (last) menu.move(...last); menu.draw(); badges(); music(); page.classList.toggle('dark', menu.mode === 'open' || menu.mode === 'banner');
+  if (last) menu.move(...last); menu.draw(); wall(); badges(); music(); page.classList.toggle('dark', menu.mode === 'open' || menu.mode === 'banner');
 }
 requestAnimationFrame(loop);
 if (!W.local) tv.style.cursor = 'url(pointer.png) 47 43, pointer'; else try { // the console's own pointer

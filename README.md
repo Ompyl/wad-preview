@@ -31,6 +31,7 @@ Git). `?menu=drawn` shows the drawn menu anyway.
 | `js/config.js` | names of the menu music files in `sound/` |
 | `tools/stamp.mjs` | run before every commit, so that browsers do not keep old files |
 | `js/app.js` | window, side panel, sound |
+| `js/launch.js` | which loader and which game a forwarder channel starts |
 | `js/text.js`, `js/de.js` | texts: English in the code, German in the table |
 | `tools/icon.py` | draws `icon.ico` (needs Pillow) |
 
