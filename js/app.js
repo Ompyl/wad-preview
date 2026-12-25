@@ -6,7 +6,7 @@ const home = ['127.0.0.1', 'localhost', ''].includes(location.hostname), t = W.t
 const store = { get: (k, d) => { try { return localStorage.getItem('wad.' + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('wad.' + k, v); } catch { /* private window */ } } };
 for (const [k, d] of [['region', 'EU'], ['lang', 'ENG'], ['aspect', 'wide'], ['vol', '60']]) $(k).value = store.get(k, d); $('music').checked = store.get('music', '0') === '1';
 // The page speaks German when the console does, otherwise English
-const speak = () => { W.ui = $('lang').value === 'GER' ? 'de' : 'en'; document.documentElement.lang = W.ui; document.title = t`WAD Preview`; for (const e of document.querySelectorAll('[data-t]')) { e.dataset.t ||= e.textContent.trim(); e.textContent = W.say(e.dataset.t); } }; speak();
+const speak = () => { W.ui = $('lang').value === 'GER' ? 'de' : 'en'; document.documentElement.lang = W.ui; document.title = t`WAD Preview: check Wii channels before you install them`; for (const e of document.querySelectorAll('[data-t]')) { e.dataset.t ||= e.textContent.trim(); e.textContent = W.say(e.dataset.t); } }; speak();
 const set = () => ({ region: $('region').value, lang: $('lang').value });
 const say = (t, ms = 4000) => { $('say').textContent = t; clearTimeout(sayT); if (t && ms) sayT = setTimeout(() => $('say').textContent = '', ms); };
 

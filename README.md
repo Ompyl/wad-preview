@@ -2,8 +2,13 @@
 
 **[Open it in your browser](https://ompyl.github.io/wad-preview/)**
 
+![The Wii Menu with three channels, one of them marked as damaged](docs/menu.jpg)
+
 Shows Wii channel WADs before they are installed: the icon in the Wii Menu, the animated banner with its music after a
-click, and warnings about anything that could go wrong on a real console. The page is in English, or in German when the console language is set to German.
+click, and warnings about anything that could go wrong on a real console. For forwarders it
+also shows which game and which loader they start. The page is in English, or in German when the console language is set to German.
+
+![A channel's banner with its details next to it](docs/banner.jpg)
 
 It is a plain web page: open it, drop WADs or folders into it. No upload, no server side, everything is read in the browser.
 The menu is drawn from scratch (`js/drawn.js`); the repository contains no Nintendo files. Menu music

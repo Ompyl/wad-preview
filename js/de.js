@@ -198,7 +198,7 @@ Object.assign(globalThis.W.de, {
  "Sound": "Ton",
  "Names": "Namen",
  "{0} of {1} bytes": "{0} von {1} Bytes",
- "WAD Preview": "WAD-Vorschau",
+ "WAD Preview: check Wii channels before you install them": "WAD-Vorschau: Wii-Kanäle vor dem Installieren prüfen",
  "Open WADs": "WADs öffnen",
  "Open folder": "Ordner öffnen",
  "Console": "Konsole",
