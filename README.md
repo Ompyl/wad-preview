@@ -29,6 +29,7 @@ Git). `?menu=drawn` shows the drawn menu anyway.
 | `js/drawn.js` | the same menu without any original files |
 | `js/seq.js` | plays the original menu music from the console's own sequence and instruments |
 | `js/config.js` | names of the menu music files in `sound/` |
+| `tools/stamp.mjs` | run before every commit, so that browsers do not keep old files |
 | `js/app.js` | window, side panel, sound |
 | `js/text.js`, `js/de.js` | texts: English in the code, German in the table |
 | `tools/icon.py` | draws `icon.ico` (needs Pillow) |
