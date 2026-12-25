@@ -83,7 +83,7 @@ async function walk(e) { if (e.isFile) return [await new Promise((r, x) => e.fil
 // ---------- side panel ----------
 const WORD = () => ({ brick: t`Brick risk: do not install`, bad: t`Problems found`, ok: t`No problems found` }), SIG = () => ({ ok: t`Nintendo original`, fake: t`self-signed`, bad: t`invalid`, unknown: t`cannot be checked` });
 // The game's name is not stored next to its ID; the channel's own title fits if both IDs belong together
-const gameName = O => { const L = O.launch, id = L?.game ?? L?.title; return id && O.banner && O.code?.slice(1) === id.slice(1, 4) ? W.title(O, $('lang').value) : ''; };
+const gameName = O => { const L = O.launch, id = L?.game ?? L?.title; return id && O.banner && O.code?.slice(1) === id.slice(1, 4).toUpperCase() ? W.title(O, $('lang').value) : ''; };
 const launchText = O => { const L = O.launch, id = L.game ?? L.title; return id ? t`Preview only. On the Wii, ${L.loader} would now start ${gameName(O) || id}.` : t`Preview only. On the Wii, ${L.loader} would now open.`; };
 function starts(O) {
   const L = O.launch; if (!L) return ''; const id = L.game ?? L.title, name = gameName(O), region = L.game && W.REGNAME[W.gameRegion(id)], folder = O.paths.find(p => /apps\//i.test(p))?.replace(/^.*?(?=apps\/)/i, '');

@@ -6,7 +6,8 @@ const MARKS = { CFGUGX: 'USB Loader GX', CFGCNF: 'Configurable USB Loader', CFGW
 const FOLDERS = { usbloader_gx: 'USB Loader GX', usbloadergx: 'USB Loader GX', usbloader_cfg: 'Configurable USB Loader', cfgloader: 'Configurable USB Loader', wiiflow: 'WiiFlow', wiiflow_lite: 'WiiFlow Lite', uloader: 'uLoader', nintendont: 'Nintendont' };
 const EMPTY = new Set(['CRAPPY', 'GAMEID', 'LOADER', 'BOOTME']); // what stands there before a game is chosen
 const PATH = /(?:(?:sd|usb\d?|fat\d?|ntfs\d?|%s):)?\/?apps\/[\w .\/\-]{2,90}\.(?:dol|elf)|(?:sd|usb\d?|fat):\/[\w .\/\-]{3,90}\.(?:dol|elf)/gi;
-const gameId = s => [...s.matchAll(/(?<![A-Za-z0-9])([A-Z0-9]{3}[A-Z][A-Z0-9]{2})(?=\0)/g)].map(m => m[1]).find(x => !EMPTY.has(x) && !MARKS[x]);
+// A small x as the fourth letter stands for any region
+const gameId = s => [...s.matchAll(/(?<![A-Za-z0-9])([A-Z0-9]{3}[A-Zx][A-Z0-9]{2})(?=\0)/g)].map(m => m[1]).find(x => !EMPTY.has(x) && !MARKS[x]);
 
 W.latin = d => { let s = ''; for (let i = 0; i < d.length; i += 32768) s += String.fromCharCode(...d.subarray(i, i + 32768)); return s; };
 W.programPaths = s => [...s.matchAll(PATH)].map(m => m[0].replace(/^%s:/, ''));

@@ -15,6 +15,7 @@ await Promise.all([
 { // forwarders, in the layouts that WiiGSC writes
   const L = (s, code) => JSON.stringify(W.launch(s, code)), is = (n, s, code, want) => ok(n, L(s, code) === JSON.stringify(want), L(s, code)), at = (loader, inside, game = null, title = null) => ({ loader, inside, game, title });
   is('GX forwarder with a game', 'CFGUGX0000000PLACEHOLDER FOR EXTRA PARAMET\0\0\0RMCP01\0\0TCRP\0\0\0apps/usbloader_gx/boot.dol\0', 'UMCP', at('USB Loader GX', false, 'RMCP01')); is('GX forwarder without a game', 'CFGUGX0000000PARAMET\0CRAPPY\0\0fat:/apps/usbloader_gx/boot.dol\0', 'UMCP', at('USB Loader GX', false));
+  is('game for any region', 'CFGWFL0000000PARAMET\0\0\0SMNx03\0\0fat:/apps/wiiflow/boot.dol\0', 'UMNX', at('WiiFlow', false, 'SMNx03'));
   is('uLoader, ID before the mark', '\0#SB4E01\0\0\0\0\0CFGUSB0000000\0sd:/apps/uloader/boot.dol\0', 'UB4E', at('uLoader', false, 'SB4E01')); is('loader in the WAD', 'size: %d\0\0R3MP01\0CFGUSB0000000\0', 'U3MP', at('USB Loader', true, 'R3MP01'));
   is('TriiForce title', '\0\0WABP\0\0\0\0CFGNND000000\0', 'WABP', at('TriiForce', true, null, 'WABP')); is('other forwarder with a fitting ID', 'sd:/apps/wiiflow/boot.dol\0SMNE01\0', 'UMNE', at('WiiFlow', false, 'SMNE01')); is('homebrew is no loader', 'sd:/apps/kreidebahn/boot.dol\0', 'KRDB', null);
 }
