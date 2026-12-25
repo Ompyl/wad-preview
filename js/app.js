@@ -33,9 +33,13 @@ function buffer(s, n = s.samples) { const b = ctx.createBuffer(s.channels.length
 let song = null, tune = null, spot = 0;
 async function load() {
   if (W.menuMusic) { const s = await W.renderSeq(W.menuMusic, 32000, () => new Promise(r => setTimeout(r))); song = { buffer: buffer(s), from: s.loopStart / s.rate, level: .8 }; return; }
-  const r = await fetch(W.musicUrl); if (!r.ok) throw new Error(`${W.musicUrl}: ${r.status}`); song = { buffer: await ctx.decodeAudioData(await r.arrayBuffer()), from: 0, level: .5 };
+  // Both files go into one buffer, so the loop follows the start without a gap
+  const parts = await Promise.all(found.map(async u => ctx.decodeAudioData(await (await fetch(u)).arrayBuffer()))), ch = Math.max(...parts.map(p => p.numberOfChannels)), b = ctx.createBuffer(ch, parts.reduce((n, p) => n + p.length, 0), ctx.sampleRate); let at = 0;
+  for (const p of parts) { for (let c = 0; c < ch; c++) b.copyToChannel(p.getChannelData(Math.min(c, p.numberOfChannels - 1)), c, at); at += p.length; }
+  song = { buffer: b, from: parts.length > 1 ? parts[0].duration : 0, level: .5 };
 }
-const hasMusic = !!(W.menuMusic || W.musicUrl); $('music').parentElement.hidden = !hasMusic;
+let found = [], hasMusic = !!W.menuMusic; const box = $('music').parentElement; box.hidden = !hasMusic;
+if (!hasMusic) Promise.all([W.music.start, W.music.loop].map(u => u && fetch(u, { method: 'HEAD' }).then(r => r.ok && u, () => false))).then(l => { found = l.filter(Boolean); hasMusic = found.length > 0; box.hidden = !hasMusic; music(); });
 function music() {
   if (!ctx || !hasMusic) return; const want = $('music').checked && !document.hidden && (menu.mode === 'grid' || menu.mode === 'close');
   if (want && !song) { if (song === null) { song = false; load().then(music, e => console.error('menu music', e)); } return; }

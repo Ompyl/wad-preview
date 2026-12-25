@@ -5,7 +5,7 @@ wad_preview.pyw [--port N] [--no-window] [file.wad | folder ...]
 import http.server, json, os, shutil, subprocess, sys, threading, time, urllib.parse, webbrowser
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".ico": "image/x-icon"}
+TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".ico": "image/x-icon", ".mp3": "audio/mpeg"}
 PORT = 47813  # fixed, because the browser keeps the settings per address
 seen = [time.monotonic(), False]  # last sign of life, window closed
 
@@ -24,7 +24,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def send(self, code, kind, body):
         self.send_response(code); self.send_header("Content-Type", kind); self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(body)
+        self.send_header("Cache-Control", "no-store"); self.end_headers()
+        if self.command != "HEAD": self.wfile.write(body)
     def do_GET(self):
         # Other web pages must not reach the files through a rebound host name
         if self.headers.get("Host", "").split(":")[0] not in ("127.0.0.1", "localhost"): return self.send(403, "text/plain", b"")
@@ -39,6 +40,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             with open(p, "rb") as f: body = f.read()
         except (OSError, ValueError, IndexError): return self.send(404, "text/plain", b"not found")
         self.send(200, kind, body)
+    do_HEAD = do_GET
     def do_POST(self):
         if self.path == "/api/bye": seen[0] = time.monotonic(); seen[1] = True
         self.send(200, "text/plain", b"")

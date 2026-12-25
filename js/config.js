@@ -1,3 +1,3 @@
-// Menu music for the web page: the address of a sound file (mp3, ogg, wav), e.g. 'music.mp3' for a file next to index.html.
-// Empty = no music. A file on another server only works if that server allows it (CORS).
-globalThis.W.musicUrl = '';
+// Menu music for the web page: "start" plays once, then "loop" repeats. Put the files into the folder sound/.
+// Missing files are skipped; without any file the menu is silent.
+globalThis.W.music = { start: 'sound/start.mp3', loop: 'sound/loop.mp3' };

@@ -7,7 +7,7 @@ click, and warnings about anything that could go wrong on a real console. The pa
 
 It is a plain web page: open it, drop WADs or folders into it. No upload, no server side, everything is read in the browser.
 The menu is drawn from scratch (`js/drawn.js`); the repository contains no Nintendo files. Menu music
-is off until `js/config.js` names a sound file.
+is off until there are sound files in `sound/`.
 
 ## On your own computer
 `pythonw wad_preview.pyw [file.wad | folder ...]` opens the same page in its own window and loads the given files at once.
@@ -28,7 +28,7 @@ Git). `?menu=drawn` shows the drawn menu anyway.
 | `js/menu.js` | the Wii Menu: behaviour, and drawing from its own layouts |
 | `js/drawn.js` | the same menu without any original files |
 | `js/seq.js` | plays the original menu music from the console's own sequence and instruments |
-| `js/config.js` | address of the menu music for the web page, empty = none |
+| `js/config.js` | names of the menu music files in `sound/` |
 | `js/app.js` | window, side panel, sound |
 | `js/text.js`, `js/de.js` | texts: English in the code, German in the table |
 | `tools/icon.py` | draws `icon.ico` (needs Pillow) |
