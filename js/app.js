@@ -26,28 +26,41 @@ function stop() { if (!src) return; const { node, fade } = src; src = null; fade
 function volume() { if (gain) gain.gain.value = ($('vol').value / 100) ** 2; }
 
 function audio() { ctx ??= new AudioContext(); ctx.resume(); if (!gain) { gain = ctx.createGain(); gain.connect(ctx.destination); } volume(); }
-function buffer(s, n = s.samples) { const b = ctx.createBuffer(s.channels.length, n, Math.max(3000, Math.min(768000, s.rate))); s.channels.forEach((d, i) => b.copyToChannel(d.subarray(0, n), i)); return b; }
+function buffer(s, n = s.samples) { const b = new AudioBuffer({ numberOfChannels: s.channels.length, length: n, sampleRate: Math.max(3000, Math.min(768000, s.rate)) }); s.channels.forEach((d, i) => b.copyToChannel(d.subarray(0, n), i)); return b; }
 
 // ---------- menu music ----------
-// Plays while the channels are shown, makes room for a banner and goes on afterwards. Browsers allow sound only after the first click.
-let song = null, tune = null, spot = 0;
+// Plays while the channels are shown, makes room for a banner and goes on afterwards. Everything is loaded in advance, because
+// browsers often allow sound only after the first click. "start" plays once, "loop" follows without a gap.
+let song = null, tune = null, spot = 0; const box = $('music').parentElement, DECODE = .3; // seconds per MB, a careful guess
+const decode = data => new OfflineAudioContext(2, 1, 48000).decodeAudioData(data);
+async function pull(r) { // reads the loop and keeps estimating when it will be ready
+  const reader = r.body.getReader(), total = +r.headers.get('content-length'), t0 = performance.now(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; const s = (performance.now() - t0) / 1000; if (s > .15 && total >= got) song.eta = (total - got) * s / got + DECODE * total / 1e6; }
+  song.eta = DECODE * got / 1e6; return new Blob(parts).arrayBuffer();
+}
 async function load() {
-  if (W.menuMusic) { const s = await W.renderSeq(W.menuMusic, 32000, () => new Promise(r => setTimeout(r))); song = { buffer: buffer(s), from: s.loopStart / s.rate, level: .8 }; return; }
-  // Both files go into one buffer, so the loop follows the start without a gap
-  const parts = await Promise.all(found.map(async u => ctx.decodeAudioData(await (await fetch(u)).arrayBuffer()))), ch = Math.max(...parts.map(p => p.numberOfChannels)), b = ctx.createBuffer(ch, parts.reduce((n, p) => n + p.length, 0), ctx.sampleRate); let at = 0;
-  for (const p of parts) { for (let c = 0; c < ch; c++) b.copyToChannel(p.getChannelData(Math.min(c, p.numberOfChannels - 1)), c, at); at += p.length; }
-  song = { buffer: b, from: parts.length > 1 ? parts[0].duration : 0, level: .5 };
+  song = { start: null, loop: null, from: 0, level: .4, eta: Infinity };
+  if (W.menuMusic) { box.hidden = false; const s = await W.renderSeq(W.menuMusic, 32000, () => new Promise(r => setTimeout(r))); song.from = s.loopStart / s.rate; song.loop = buffer(s); return music(); }
+  let [a, b] = await Promise.all([W.music.start, W.music.loop].map(u => u ? fetch(u).then(r => r.ok ? r : null, () => null) : null)); if (!b) [a, b] = [null, a]; if (!b) return;
+  box.hidden = false; song.level = .25; await Promise.all([a && a.arrayBuffer().then(decode).then(x => { song.start = x; music(); }), pull(b).then(decode).then(x => { song.loop = x; music(); })]);
 }
-let found = [], hasMusic = !!W.menuMusic; const box = $('music').parentElement; box.hidden = !hasMusic;
-if (!hasMusic) Promise.all([W.music.start, W.music.loop].map(u => u && fetch(u, { method: 'HEAD' }).then(r => r.ok && u, () => false))).then(l => { found = l.filter(Boolean); hasMusic = found.length > 0; box.hidden = !hasMusic; music(); });
 function music() {
-  if (!ctx || !hasMusic) return; const want = $('music').checked && !document.hidden && (menu.mode === 'grid' || menu.mode === 'close');
-  if (want && !song) { if (song === null) { song = false; load().then(music, e => console.error('menu music', e)); } return; }
-  if (want && !tune) { const fade = ctx.createGain(), node = ctx.createBufferSource(), now = ctx.currentTime; node.buffer = song.buffer; node.loop = true; node.loopStart = song.from; node.loopEnd = song.buffer.duration; fade.gain.value = 0; fade.gain.setTargetAtTime(song.level, now, .25); node.connect(fade).connect(gain); node.start(0, spot); tune = { node, fade, at: now - spot }; }
-  else if (!want && tune) { const { node, fade, at } = tune, now = ctx.currentTime, end = song.buffer.duration; tune = null; spot = now - at; if (spot >= end) spot = song.from + (spot - song.from) % (end - song.from); fade.gain.setTargetAtTime(0, now, .12); node.stop(now + .8); }
+  if (!song || ctx?.state !== 'running') return; const want = $('music').checked && !document.hidden && (menu.mode === 'grid' || menu.mode === 'close'), now = ctx.currentTime, S = song.start?.duration ?? 0;
+  const play = (b, at, from) => { const n = ctx.createBufferSource(); n.buffer = b; if (b === song.loop) { n.loop = true; n.loopStart = song.from; n.loopEnd = b.duration; } n.connect(tune.fade).connect(gain); n.start(at, from); tune.nodes.push(n); };
+  if (want && !tune && (song.loop || song.start && song.eta < S - spot)) { // do not begin if the loop would come too late
+    const fade = ctx.createGain(), t = now + .02; fade.gain.value = spot ? 0 : song.level; if (spot) fade.gain.setTargetAtTime(song.level, now, .25);
+    tune = { fade, nodes: [], at: t - spot, looping: false }; if (spot < S) play(song.start, t, spot);
+  }
+  if (tune && !tune.looping && song.loop) { const begin = Math.max(now + .02, tune.at + S), from = Math.max(0, spot - S); play(song.loop, begin, from); tune.at = begin - from - S; tune.looping = true; }
+  if (!want && tune) {
+    const L = song.loop?.duration ?? 0, end = S + L; spot = Math.max(0, now - tune.at); if (!tune.looping) spot = Math.min(spot, S); else if (spot >= end) spot = S + song.from + (spot - end) % (L - song.from);
+    tune.fade.gain.cancelScheduledValues(now); tune.fade.gain.setTargetAtTime(0, now, .12); for (const n of tune.nodes) n.stop(now + .8); tune = null;
+  }
 }
-for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { audio(); music(); }, { once: true });
-document.addEventListener('visibilitychange', music); $('music').onchange = () => { store.set('music', $('music').checked ? '1' : '0'); music(); };
+const begin = () => { audio(); ctx.onstatechange = music; load().catch(e => console.error('menu music', e)); };
+if ($('music').checked) begin(); else if (W.menuMusic) box.hidden = false; else for (const u of [W.music.start, W.music.loop]) if (u) fetch(u, { method: 'HEAD' }).then(r => { if (r.ok) box.hidden = false; }, () => {});
+for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, () => { if (ctx?.state !== 'running') audio(); });
+document.addEventListener('visibilitychange', music); $('music').onchange = () => { store.set('music', $('music').checked ? '1' : '0'); if ($('music').checked && !song) begin(); music(); };
 
 // ---------- loading ----------
 const lower = n => n.toLowerCase();

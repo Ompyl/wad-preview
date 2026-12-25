@@ -39,7 +39,7 @@ class Menu {
   // ----- drawing -----
   scissor(m, w, h) { const x = m[4], y = m[5], sx = Math.abs(m[0]) * w / 2, sy = Math.abs(m[3]) * h / 2; this.R.clip(x - sx, y - sy, 2 * sx, 2 * sy); }
   cell(p, m, a) {
-    const k = /^N_Ch_([b-d])(\d\d)$/.exec(p.name); if (!k) return; const i = (this.page + { b: -1, c: 0, d: 1 }[k[1]]) * 12 + +k[2] - 1; if (i < 0 || i >= Math.max(48, this.pages * 12)) return;
+    const k = /^N_Ch_([b-d])(\d\d)$/.exec(p.name); if (!k) return; const i = (this.page + { b: -1, c: 0, d: 1 }[k[1]]) * 12 + +k[2] - 1; if (i < 0 || i >= this.pages * 12) return;
     if (m[4] + 80 * m[0] < -304 || m[4] - 80 * m[0] > 304) return; this.scissor(m, 128, 96); const c = this.channels[i], o = { x: m[4], y: m[5], sx: m[0], sy: m[3], alpha: a };
     const none = () => { this.empty.reset(); this.empty.apply(this.A.empty, (this.frame + i * 37) % 1999); this.R.draw(this.empty, o); };
     if (c?.icon) try { c.icon.seek(this.frame - c.t0); this.R.draw(c.icon, o); } catch (e) { c.icon = null; c.iconError = e.message; none(); } else none();
@@ -48,7 +48,7 @@ class Menu {
   drawGrid(cam) {
     const R = this.R, o = cam ?? { x: 0, y: 0, sx: 1, sy: 1 }; let f = 0; if (this.scroll) f = this.scroll.dir < 0 ? this.scroll.t : 40 + this.scroll.t;
     this.prep(this.top); this.top.apply(this.A.top, f); for (const p of ['ChMask', 'ChangeTex16x9', 'Picture_16']) this.top.panes.get(p).cur.vis = 0; this.place = {};
-    // No channel frames before the first and after the last page
+    // Nothing before the first and after the last page
     if (!this.page && this.scroll?.dir !== -1) for (const p of ['Picture_02', 'Edge1']) this.top.panes.get(p).cur.vis = 0; if (this.page >= this.pages - 1) for (const p of ['Picture_01', 'Edge3']) this.top.panes.get(p).cur.vis = 0;
     R.draw(this.top, o);
     // Clock and date

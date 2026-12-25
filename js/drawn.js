@@ -37,10 +37,10 @@ class DrawnMenu extends W.Menu {
     const shift = this.scroll ? -512 * this.scroll.dir * ease(this.scroll.t / 20) : 0, hole = (g, w, h) => tube(g, 6.3, 5.4, w - 12.6, h - 11, 12.5, 3.6, 3); this.place = {};
     const cover = this.pic('cover', cw, 96, (g, w, h) => { wall(g, 1, w, h); g.globalCompositeOperation = 'destination-out'; g.beginPath(); hole(g, w, h); g.fill(); g.globalCompositeOperation = 'source-over'; g.beginPath(); hole(g, w, h); g.strokeStyle = '#b5b5b6'; g.lineWidth = 1.9; g.stroke(); });
     for (let d = -1; d < 2; d++) for (let n = 0; n < 12; n++) {
-      const x = -192 + 128 * (n % 4) + 512 * d + shift, y = 145 - 96 * Math.floor(n / 4), i = (this.page + d) * 12 + n, m = [o.sx, 0, 0, o.sy, o.x + x * o.sx, o.y + y * o.sy]; if (this.page + d < 0 || Math.abs(m[4]) - 64 * o.sx > 304 || Math.abs(m[5]) - 48 * o.sy > 228) continue;
+      const x = -192 + 128 * (n % 4) + 512 * d + shift, y = 145 - 96 * Math.floor(n / 4), i = (this.page + d) * 12 + n, m = [o.sx, 0, 0, o.sy, o.x + x * o.sx, o.y + y * o.sy]; if (this.page + d < 0 || this.page + d >= this.pages || Math.abs(m[4]) - 64 * o.sx > 304 || Math.abs(m[5]) - 48 * o.sy > 228) continue;
       if (!d) this.place[i] = m; const c = this.channels[i];
       if (c?.icon) { this.scissor(m, 125, 93); try { c.icon.seek(this.frame - c.t0); this.R.draw(c.icon, { x: m[4], y: m[5], sx: m[0], sy: m[3] }); } catch (e) { c.icon = null; c.iconError = e.message; } this.R.clip(); } if (!c?.icon) this.put(this.snow((this.frame >> 2) + i * 5, cw), x, y, o);
-      if (this.page + d < this.pages) this.put(cover, x, y, o); // the console draws no frames after the last page
+      this.put(cover, x, y, o);
     }
     this.put(this.pic('shade', this.vw, 456, (g, w, h) => { g.fillStyle = fade(g, 0, 0, w, 0, '#0000000d', '#0000', '#0000000d'); g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-in'; g.fillStyle = fade(g, 0, 0, 0, h, '#000', [.35, '#000'], [.72, '#0000'], '#0000'); g.fillRect(0, 0, w, h); }), 0, 0, o);
     this.bottom(o, shift); this.arrows(o, this.page > 0, this.page < this.pages - 1); if (cam) return;
