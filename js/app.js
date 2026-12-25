@@ -44,7 +44,7 @@ async function load() {
   song = { start: null, loop: null, from: 0, level: .4, eta: Infinity };
   if (W.menuMusic) { box.hidden = false; const s = await W.renderSeq(W.menuMusic, 32000, () => new Promise(r => setTimeout(r))); song.from = s.loopStart / s.rate; song.loop = buffer(s); return music(); }
   let [a, b] = await Promise.all([W.music.start, W.music.loop].map(u => u ? fetch(u).then(r => r.ok ? r : null, () => null) : null)); if (!b) [a, b] = [null, a]; if (!b) return;
-  box.hidden = false; song.level = .25; await Promise.all([a && a.arrayBuffer().then(decode).then(x => { song.start = x; music(); }), pull(b).then(decode).then(x => { song.loop = x; music(); })]);
+  box.hidden = false; song.level = .12; await Promise.all([a && a.arrayBuffer().then(decode).then(x => { song.start = x; music(); }), pull(b).then(decode).then(x => { song.loop = x; music(); })]);
 }
 function music() {
   if (!song || ctx?.state !== 'running') return; const want = $('music').checked && !document.hidden && (menu.mode === 'grid' || menu.mode === 'close'), now = ctx.currentTime, S = song.start?.duration ?? 0;
