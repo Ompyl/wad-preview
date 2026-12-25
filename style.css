@@ -3,7 +3,7 @@
 html, body { height: 100%; margin: 0; }
 body { display: grid; grid-template-columns: minmax(0, 1fr) 390px; background: var(--back); color: var(--ink); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
 main { display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 0; overflow: hidden auto; }
-#screen { position: relative; flex: none; width: 100%; display: grid; place-items: center; background: #000; overflow: hidden; }
+#screen { position: relative; flex: none; width: 100%; display: grid; place-items: center; z-index: 1; overflow: hidden; }
 #screen.drop { outline: 4px solid var(--blue); outline-offset: -4px; }
 canvas { display: block; }
 #marks { position: absolute; pointer-events: none; }
@@ -17,7 +17,7 @@ button { cursor: pointer; } button:hover { border-color: var(--ink); }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 
 /* The options sit on the lower part of the Wii Menu, which goes on to the end of the window. They look like the menu's own buttons. */
-#bar { flex: 1 0 auto; display: grid; place-items: center; background: #ced0d8; color-scheme: light; transition: background .35s; font: 16px/1.2 Arial, Helvetica, "Liberation Sans", sans-serif; }
+#bar { flex: 1 0 auto; margin-top: -2px; /* no gap when sizes are rounded */ display: grid; place-items: center; background: #ced0d8; color-scheme: light; transition: background .35s; font: 16px/1.2 Arial, Helvetica, "Liberation Sans", sans-serif; }
 #options { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 22px; padding: 14px 18px 20px; }
 #options label { display: inline-flex; align-items: center; gap: 9px; color: #54565d; transition: color .35s; } #options label[hidden] { display: none; }
 .dark #bar { background: #000; } .dark #options label { color: #b9bbc2; }
