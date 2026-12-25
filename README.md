@@ -1,6 +1,6 @@
 # wad-preview
 
-**[Open it in your browser](https://ompyl.github.io/wad-preview/)**
+**[Open browser](https://ompyl.github.io/wad-preview/)**
 
 ![A walk through the page: the Wii Menu with nine channels, the banner of Mario Kart Wii, and Mario Party 9 with a brick warning](docs/demo.gif)
 
