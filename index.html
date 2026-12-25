@@ -11,7 +11,7 @@
 <body>
 <main>
   <div id="screen"><canvas id="tv"></canvas><div id="marks"></div><p id="say" role="status"></p></div>
-  <form id="bar">
+  <form id="bar"><div id="options">
     <button type="button" id="open" data-t>Open WADs</button><button type="button" id="folder" data-t>Open folder</button>
     <label><span data-t>Console</span> <select id="region"><option value="EU" data-t>Europe</option><option value="US">USA</option><option value="JP">Japan</option><option value="KR">Korea</option></select></label>
     <label><span data-t>Language</span> <select id="lang"><option value="GER" data-t>German</option><option value="ENG" data-t>English</option><option value="FRA" data-t>French</option><option value="SPA" data-t>Spanish</option><option value="ITA" data-t>Italian</option><option value="NED" data-t>Dutch</option><option value="JPN" data-t>Japanese</option></select></label>
@@ -19,7 +19,7 @@
     <label><span data-t>Sound</span> <input type="range" id="vol" min="0" max="100"></label>
     <label><input type="checkbox" id="music"> <span data-t>Menu music</span></label>
     <input type="file" id="files" accept=".wad,.bnr,.app" multiple hidden><input type="file" id="dir" webkitdirectory hidden>
-  </form>
+  </div></form>
 </main>
 <aside id="side"></aside>
 <script src="js/text.js"></script><script src="js/de.js"></script><script src="js/config.js"></script><script src="js/crypto.js"></script><script src="js/format.js"></script><script src="js/render.js"></script><script src="js/wad.js"></script><script src="js/check.js"></script><script src="js/menu.js"></script><script src="js/drawn.js"></script>

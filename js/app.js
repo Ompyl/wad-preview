@@ -23,10 +23,12 @@ function play(c) {
   const n = Math.max(1, Math.min(s.samples, s.channels[0].length)), b = buffer(s, n), fade = ctx.createGain(), node = ctx.createBufferSource(); node.buffer = b; node.loop = s.loop; if (s.loop) { node.loopStart = s.loopStart / s.rate; node.loopEnd = n / s.rate; } node.connect(fade).connect(gain); node.start(); src = { node, fade };
 }
 function stop() { if (!src) return; const { node, fade } = src; src = null; fade.gain.setTargetAtTime(0, ctx.currentTime, .06); node.stop(ctx.currentTime + .4); }
-function volume() { if (gain) gain.gain.value = ($('vol').value / 100) ** 2; }
+function volume() { $('vol').style.setProperty('--v', $('vol').value / 100); if (gain) gain.gain.value = ($('vol').value / 100) ** 2; }
 
 function audio() { ctx ??= new AudioContext(); ctx.resume(); if (!gain) { gain = ctx.createGain(); gain.connect(ctx.destination); } volume(); }
 function buffer(s, n = s.samples) { const b = new AudioBuffer({ numberOfChannels: s.channels.length, length: n, sampleRate: Math.max(3000, Math.min(768000, s.rate)) }); s.channels.forEach((d, i) => b.copyToChannel(d.subarray(0, n), i)); return b; }
+
+volume();
 
 // ---------- menu music ----------
 // Plays while the channels are shown, makes room for a banner and goes on afterwards. Everything is loaded in advance, because
@@ -118,11 +120,14 @@ addEventListener('dragover', e => { e.preventDefault(); screen.classList.add('dr
 addEventListener('drop', async e => { e.preventDefault(); screen.classList.remove('drop'); const en = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry?.()).filter(Boolean); try { add(en.length ? (await Promise.all(en.map(walk))).flat() : [...e.dataTransfer.files]); } catch (x) { say(t`Reading failed: ${x.message}`); } });
 
 // ---------- main loop ----------
-function size() {
-  const ar = (menu.wide ? 832 : 608) / 456, w = Math.min(screen.clientWidth, screen.clientHeight * ar), h = w / ar, d = Math.min(3, devicePixelRatio || 1); tv.style.width = marks.style.width = w + 'px'; tv.style.height = marks.style.height = h + 'px';
+const page = document.querySelector('main'), narrow = matchMedia('(max-width: 900px)');
+function size() { // the picture on top, below it the options down to the end of the window
+  const ar = (menu.wide ? 832 : 608) / 456, bar = $('bar'), full = page.clientWidth; let w = full;
+  for (let i = 0; i < 4; i++) { bar.style.width = w + 'px'; const fit = narrow.matches ? full : Math.max(240, Math.min(w, (page.clientHeight - $('options').offsetHeight) * ar)); if (Math.abs(fit - w) < .5) break; w = fit; } // a narrower bar can need more lines
+  const h = w / ar, d = Math.min(3, devicePixelRatio || 1); bar.style.width = tv.style.width = marks.style.width = w + 'px'; tv.style.height = marks.style.height = h + 'px';
   const W2 = Math.round(w * d), H2 = Math.round(h * d); if (W2 && (tv.width !== W2 || tv.height !== H2)) { tv.width = W2; tv.height = H2; }
 }
-new ResizeObserver(size).observe(screen); size();
+{ const o = new ResizeObserver(size); o.observe(page); o.observe($('options')); } size();
 function badges() {
   const on = menu.mode === 'grid' && !menu.scroll && menu.place; let h = '';
   if (on) for (const [i, m] of Object.entries(menu.place)) { const c = menu.channels[i]; if (c && c.level !== 'ok') h += `<i class="${c.level}" style="left:${((m[4] + 58 + 304) / 608 * 100).toFixed(2)}%;top:${((228 - m[5] - 43) / 456 * 100).toFixed(2)}%">!</i>`; } if (badges.h !== h) marks.innerHTML = badges.h = h;
@@ -130,7 +135,7 @@ function badges() {
 let t0 = 0, acc = 0;
 function loop(t) {
   requestAnimationFrame(loop); acc = Math.min(6, acc + (t - t0) * .06); t0 = t; const n = Math.floor(acc + .02); if (!n) return; acc -= n; menu.tick(n);
-  if (last) menu.move(...last); menu.draw(); badges(); music();
+  if (last) menu.move(...last); menu.draw(); badges(); music(); page.classList.toggle('dark', menu.mode === 'open' || menu.mode === 'banner');
 }
 requestAnimationFrame(loop);
 if (!W.local) tv.style.cursor = 'url(pointer.png) 47 43, pointer'; else try { // the console's own pointer
