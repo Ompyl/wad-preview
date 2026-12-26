@@ -66,7 +66,10 @@ p { margin: 0 0 8px; } .soft { color: var(--soft); } h1 + p { padding: 0 6px; }
 dl { display: grid; grid-template-columns: 124px 1fr; gap: 5px 10px; margin: 0; } dt { color: var(--soft); } dd { margin: 0; }
 .more { padding: 0 6px; }
 .starts { margin: 0 0 14px; padding: 12px 14px 13px; border: 2px solid var(--rim); border-radius: 17px; background: var(--row); } .starts h2 { margin: 0 0 7px; } .starts dl { grid-template-columns: 74px 1fr; gap: 8px 10px; } .starts b { display: block; } .starts small { display: block; color: var(--soft); font-size: 13px; }
-.opt { display: inline-flex; } .opt[hidden] { display: none; } #night[aria-pressed=true] { background: var(--hot); }
+.opt { display: inline-flex; } .opt[hidden] { display: none; }
+/* Theme switch: the moon leads to the dark theme, the sun back; its text is only for screen readers */
+#options #night { width: 42px; padding: 0; border-radius: 50%; font-size: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.5 14.6A9 9 0 0 1 9.4 3.5a9 9 0 1 0 11.1 11.1z' fill='%236fd4f7' stroke='%232a6cb4' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / 23px no-repeat, var(--face); }
+#options #night[aria-pressed=true] { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23ffd766' stroke='%23ffd766' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4.2' stroke='none'/%3E%3Cpath d='M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.5 1.5M17.1 17.1l1.5 1.5M5.4 18.6l1.5-1.5M17.1 6.9l1.5-1.5'/%3E%3C/g%3E%3C/svg%3E") center / 25px no-repeat, var(--face); }
 @container (min-width: 640px) { .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; } .two h2:first-child { margin-top: 14px; } }
 @media (max-width: 900px) {
   #marks i { width: 16px; height: 16px; border-width: 1px; background-size: 11px !important; }
