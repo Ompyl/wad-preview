@@ -81,13 +81,14 @@ class Menu {
     if (this.channels.length > 1) this.arrows({ x: 0, y: 0, sx: 1, sy: 1, alpha }, true, true, false);
   }
   get txt() { return W.menuText(this.lang); }
+  get back() { return [206, 208, 216]; } // colour behind everything
   get extra() { return 0; } // more height below the 456 of a normal picture
   get cells() { return { x: -192, y: 145, dx: 128, dy: 96, k: 1, arrow: 53 }; } // centre of the first channel, distances, size
   get buttons() { return this.wide ? [100, 87] : [126, 119]; } // centre and half width
   draw() {
-    const R = this.R, t = this.t ?? 0; if (this.mode === 'grid') { R.begin([206, 208, 216]); this.drawGrid(); return; }
+    const R = this.R, t = this.t ?? 0; if (this.mode === 'grid') { R.begin(this.back); this.drawGrid(); return; }
     if (this.mode === 'banner') { R.begin(); this.drawBanner(1); return; }
-    const p = this.mode === 'open' ? t / OPEN : 1 - t / CLOSE, z = ease(Math.min(1, p * 1.25)), s = 1 + 3.7 * z, m = this.from ?? [1, 0, 0, 1, 0, 0]; R.begin([206, 208, 216]);
+    const p = this.mode === 'open' ? t / OPEN : 1 - t / CLOSE, z = ease(Math.min(1, p * 1.25)), s = 1 + 3.7 * z, m = this.from ?? [1, 0, 0, 1, 0, 0]; R.begin(this.back);
     this.drawGrid({ x: -m[4] * z * s, y: -m[5] * z * s, sx: s, sy: s }); const b = Math.max(0, (p - .45) / .55); if (b > 0) this.drawBanner(b);
   }
   // One step per 1/60 s

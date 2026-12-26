@@ -7,6 +7,7 @@ const store = { get: (k, d) => { try { return localStorage.getItem('wad.' + k) ?
 for (const [k, d] of [['region', 'EU'], ['lang', 'ENG'], ['aspect', 'wide'], ['vol', '60']]) $(k).value = store.get(k, d); $('music').checked = store.get('music', '0') === '1';
 // The page speaks German when the console does, otherwise English
 const speak = () => { W.ui = $('lang').value === 'GER' ? 'de' : 'en'; document.documentElement.lang = W.ui; document.title = t`WAD Preview: check Wii channels before you install them`; for (const e of document.querySelectorAll('[data-t]')) { e.dataset.t ||= e.textContent.trim(); e.textContent = W.say(e.dataset.t); } }; speak();
+const night = v => { document.documentElement.classList.toggle('night', W.night = v); $('night').setAttribute('aria-pressed', v); menu?.wipe?.(); document.querySelector('meta[name=theme-color]').content = v ? '#1d1f26' : '#e5e5e5'; };
 const set = () => ({ region: $('region').value, lang: $('lang').value });
 const say = (t, ms = 4000) => { $('say').textContent = t; clearTimeout(sayT); if (t && ms) sayT = setTimeout(() => $('say').textContent = '', ms); };
 
@@ -14,6 +15,7 @@ const say = (t, ms = 4000) => { $('say').textContent = t; clearTimeout(sayT); if
 if (home && new URLSearchParams(location.search).get('menu') !== 'drawn') await new Promise(r => { const s = document.createElement('script'); s.src = 'local/wii.js'; s.onload = s.onerror = r; document.head.append(s); });
 const on = { banner: play, close: () => { stop(); show(null); }, open: c => { stop(); show(c); }, start: c => say(c.launch ? launchText(c) : c.paths?.length ? t`Preview only. On the Wii the channel starts here; its program points to: ${c.paths[0]}` : t`Preview only. On the Wii the channel starts here.`) };
 try { if (W.local) W.loadLocal(); menu = new (W.local ? W.Menu : W.DrawnMenu)(tv, on); } catch (e) { side.innerHTML = `<h1>${t`Display does not start`}</h1><p>${esc(e.message)}</p>`; throw e; }
+night(!W.local && store.get('night', '0') === '1'); $('night').parentElement.hidden = !!W.local; // the console's own pictures have no dark version
 const shape = () => { menu.wide = $('aspect').value !== 'std'; $('aspect').textContent = menu.wide ? '16:9' : '4:3'; }; shape(); menu.setLang($('lang').value);
 
 // ---------- sound ----------
@@ -125,6 +127,7 @@ for (const id of ['files', 'dir']) $(id).onchange = e => { const f = [...e.targe
 $('bar').onsubmit = e => e.preventDefault();
 for (const id of ['region', 'lang']) $(id).onchange = () => { store.set(id, $(id).value); speak(); menu.setLang($('lang').value); size(); refresh(); };
 $('aspect').onclick = () => { store.set('aspect', $('aspect').value = menu.wide ? 'std' : 'wide'); shape(); menu.setLang($('lang').value); size(); refresh(); };
+$('night').onclick = () => { night(!W.night); store.set('night', W.night ? '1' : '0'); wall.old = true; };
 $('vol').oninput = () => { store.set('vol', $('vol').value); volume(); };
 addEventListener('dragover', e => { e.preventDefault(); screen.classList.add('drop'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) screen.classList.remove('drop'); });
 addEventListener('drop', async e => { e.preventDefault(); screen.classList.remove('drop'); const en = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry?.()).filter(Boolean); try { add(en.length ? (await Promise.all(en.map(walk))).flat() : [...e.dataTransfer.files]); } catch (x) { say(t`Reading failed: ${x.message}`); } });
